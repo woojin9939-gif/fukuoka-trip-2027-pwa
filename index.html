@@ -75,7 +75,7 @@ html[data-tab="itinerary"] .day{scroll-snap-align:start; scroll-snap-stop:always
 /* 탭 바가 fixed 유리 알약이라 .day가 화면 꼭대기에서 시작한다 — 스냅 여백이 필요 없다. */
 body{
   margin:0; background:var(--paper); color:var(--ink);
-  font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
   font-size:19px; line-height:1.5; word-break:keep-all; overflow-wrap:break-word;
   font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent;
   overflow-x:clip;
@@ -127,17 +127,17 @@ img,svg{display:block}
 .hero-copy-in{max-width:960px; margin:0 auto; min-width:0}
 .hero-cap{font-size:15px; font-weight:600; letter-spacing:.01em; color:rgba(255,248,236,.88);
   text-shadow:0 1px 8px rgba(0,0,0,.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.hero-cap b{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:21px; letter-spacing:.03em; color:#FFF8EC}
+.hero-cap b{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:21px; letter-spacing:.03em; color:#FFF8EC}
 .hero-kicker{margin-top:10px; font-size:17px; font-weight:700; letter-spacing:.02em; color:var(--sun);
   text-shadow:0 1px 10px rgba(0,0,0,.55)}
-.hero-title{margin-top:2px; font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400;
+.hero-title{margin-top:2px; font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400;
   font-size:clamp(54px, 15vw, 104px); line-height:.95; letter-spacing:-.005em;
   color:#FFF8EC; text-wrap:balance; text-shadow:0 2px 22px rgba(2,10,15,.65)}
 .hero-sub{margin-top:10px; font-size:18.5px; font-weight:600; line-height:1.4; letter-spacing:.01em; color:rgba(255,248,236,.95);
   text-shadow:0 1px 10px rgba(0,0,0,.55)}
 .hero-cta-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:18px}
 .hero-cta{display:inline-flex; align-items:center; gap:8px; min-height:50px; padding:0 24px; border:0;
-  border-radius:999px; background:#FFF8EC; color:#132128; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700;
+  border-radius:999px; background:#FFF8EC; color:#132128; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700;
   font-size:19.5px; letter-spacing:0; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.32);
   transition:transform .12s ease-out, box-shadow .12s ease-out}
 .hero-cta:active{transform:scale(.97); box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -188,10 +188,10 @@ main{margin:0}
   animation:fadein .18s ease-out}
 .panel-itin{padding:0; max-width:none; animation:none}
 @keyframes fadein{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
-.sec-title{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:31px; line-height:1.12; letter-spacing:.005em; margin:22px 0 10px;
+.sec-title{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:31px; line-height:1.12; letter-spacing:.005em; margin:22px 0 10px;
   text-wrap:balance; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px}
 .sec-title:first-child{margin-top:6px}
-.sec-title .sec-count{display:inline-block; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:16px; font-weight:700; letter-spacing:.01em;
+.sec-title .sec-count{display:inline-block; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:16px; font-weight:700; letter-spacing:.01em;
   color:var(--coral-ink); background:var(--coral-soft); border-radius:999px; padding:3px 11px; line-height:1.3}
 .sec-sub{font-size:16.5px; color:var(--quiet); margin:-4px 0 8px}
 
@@ -228,7 +228,7 @@ main{margin:0}
   padding:calc(var(--tabsh, 62px) + 14px) 20px calc(32px + env(safe-area-inset-bottom))}
 .dtop{display:flex; align-items:center; justify-content:space-between; gap:8px 10px; flex-wrap:wrap; min-width:0}
 .dlabel{display:flex; align-items:baseline; gap:7px; min-width:0; color:#FFF8EC; text-shadow:0 1px 12px rgba(0,0,0,.6)}
-.dlabel .dday{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:27px; letter-spacing:.02em; line-height:1}
+.dlabel .dday{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:27px; letter-spacing:.02em; line-height:1}
 .dlabel .dsep{opacity:.65; font-size:15px}
 .dlabel .ddate{font-size:17.5px; font-weight:700; letter-spacing:.01em}
 .dwx{display:inline-flex; align-items:center; min-height:34px; max-width:100%; padding:0 12px; border-radius:999px;
@@ -236,9 +236,9 @@ main{margin:0}
   font-size:15.5px; font-weight:700; letter-spacing:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   -webkit-backdrop-filter:blur(12px) saturate(1.25); backdrop-filter:blur(12px) saturate(1.25)}
 .dbottom{display:flex; flex-direction:column; align-items:flex-start; min-width:0; width:100%}
-.dbignum{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:clamp(110px, 32vw, 158px);
+.dbignum{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:clamp(110px, 32vw, 158px);
   line-height:.84; letter-spacing:.01em; color:#FFF8EC; text-shadow:0 6px 30px rgba(0,0,0,.5); margin-left:-2px}
-.dtitle{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:clamp(31px, 9.2vw, 48px);
+.dtitle{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:clamp(31px, 9.2vw, 48px);
   line-height:1.08; letter-spacing:.005em; color:#FFF8EC; margin-top:6px; text-wrap:balance;
   text-shadow:0 2px 18px rgba(0,0,0,.62)}
 .droute{margin-top:8px; font-size:18px; font-weight:600; line-height:1.4; color:rgba(255,248,236,.96);
@@ -246,7 +246,7 @@ main{margin:0}
 .dprog{width:100%; margin-top:14px; max-width:520px}
 .dprog-row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:15.5px;
   font-weight:600; color:rgba(255,248,236,.94)}
-.dprog-row b{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:22px; letter-spacing:.01em; line-height:1; color:#FFF8EC}
+.dprog-row b{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:22px; letter-spacing:.01em; line-height:1; color:#FFF8EC}
 .dprog-all em{font-style:normal; opacity:.88; margin-left:2px}
 .dprog-bar{height:3px; border-radius:999px; background:rgba(255,248,236,.26); overflow:hidden; margin-top:5px}
 .dprog-bar i{display:block; height:100%; width:0%; border-radius:999px; background:var(--sun); transition:width .25s ease-out}
@@ -255,14 +255,14 @@ main{margin:0}
 .dcta-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; width:100%}
 .dcta{flex:1 1 158px; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px;
   padding:0 20px; border:0; border-radius:999px; background:#FFF8EC; color:#132128;
-  font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:19px; letter-spacing:0; cursor:pointer;
+  font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:19px; letter-spacing:0; cursor:pointer;
   box-shadow:0 8px 24px rgba(0,0,0,.32); transition:transform .12s ease-out, box-shadow .12s ease-out}
 .dcta:active{transform:scale(.97); box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .dcta span{display:inline-block; transition:transform .15s ease-out}
 .dcta:active span{transform:translateX(3px)}
 .dpill{flex:0 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:48px;
   padding:0 16px; border-radius:999px; background:rgba(255,248,236,.16); border:1px solid rgba(255,248,236,.36);
-  color:#FFF8EC; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:17.5px; letter-spacing:.01em; cursor:pointer;
+  color:#FFF8EC; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:17.5px; letter-spacing:.01em; cursor:pointer;
   -webkit-backdrop-filter:blur(12px) saturate(1.25); backdrop-filter:blur(12px) saturate(1.25);
   transition:transform .12s ease-out, background-color .15s}
 .dpill:active{transform:scale(.97)}
@@ -282,13 +282,13 @@ main{margin:0}
   animation:sheetup .26s cubic-bezier(.2,.8,.25,1)}
 @keyframes sheetup{from{transform:translateY(36px); opacity:.4} to{transform:none; opacity:1}}
 .dsheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px}
-.dsheet-head h3{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:28.5px; line-height:1.1; letter-spacing:.005em}
+.dsheet-head h3{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:28.5px; line-height:1.1; letter-spacing:.005em}
 .dsheet-x{flex:0 0 auto; width:44px; height:44px; border:0; border-radius:999px; background:var(--fill);
   color:var(--ink); font-size:21px; line-height:1; cursor:pointer}
 .dsheet-x:active{transform:scale(.95)}
 .dsheet-body{display:flex; flex-direction:column; gap:10px; margin-top:8px; min-width:0}
 .wx{min-width:0}
-.wx b{display:block; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; line-height:1.35; color:var(--ink)}
+.wx b{display:block; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; line-height:1.35; color:var(--ink)}
 .wx-chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px}
 .wx-chip{display:inline-flex; align-items:center; min-height:28px; padding:3px 10px; border-radius:999px;
   background:var(--fill); color:var(--ink); font-size:15.5px; font-weight:700; line-height:1.3}
@@ -321,14 +321,14 @@ main{margin:0}
   box-shadow:var(--shadow-s); transition:box-shadow .2s ease-out; min-width:0}
 .stop.done{box-shadow:0 0 0 2px var(--ok), var(--shadow-s)}
 .stop-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px}
-.stop-step{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; letter-spacing:.02em; white-space:nowrap;
+.stop-step{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; letter-spacing:.02em; white-space:nowrap;
   color:var(--quiet)}
-.stop-time{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:17px; line-height:1.3; white-space:nowrap; color:var(--sea);
+.stop-time{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:17px; line-height:1.3; white-space:nowrap; color:var(--sea);
   background:var(--sea-soft); padding:2px 10px; border-radius:999px}
 .tag{font-size:15px; font-weight:700; line-height:1.35; padding:2px 9px; border-radius:999px; white-space:nowrap; background:var(--fill); color:var(--quiet)}
 .tag.ok{background:var(--coral-soft); color:var(--coral-ink)}
 .stop-title{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-top:5px}
-.stop-title h3{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:24px; line-height:1.28; letter-spacing:.005em;
+.stop-title h3{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:24px; line-height:1.28; letter-spacing:.005em;
   text-wrap:balance; flex:1; min-width:0}
 .visitbtn{flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; min-height:44px; padding:0 10px 0 9px;
   border:0; border-radius:999px; background:var(--fill); color:var(--ink); font-size:16px; font-weight:700; white-space:nowrap;
@@ -359,7 +359,7 @@ main{margin:0}
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   background:rgba(8,18,24,.96); color:var(--cream)}
 .lb-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
-.lb-count{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:23px; letter-spacing:.02em}
+.lb-count{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:23px; letter-spacing:.02em}
 .lb-btn{min-width:44px; min-height:44px; border:0; border-radius:999px; background:rgba(255,248,236,.16);
   color:var(--cream); font-size:22px; cursor:pointer}
 .lb-btn:active{transform:scale(.95)}
@@ -378,7 +378,7 @@ main{margin:0}
 .lb-cap{text-align:center; font-size:18px; line-height:1.4; margin-top:8px; color:rgba(255,248,236,.9); min-height:1.5em}
 
 .inset{background:var(--fill); border-radius:12px; padding:7px 10px; margin-top:5px}
-.inset-h{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:18.5px; line-height:1.3}
+.inset-h{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:18.5px; line-height:1.3}
 .inset p{font-size:17.5px; line-height:1.45; margin-top:3px}
 .inset .inset-h + p, .inset .inset-h + ul{margin-top:2px}
 .bullets{list-style:none; padding:0; margin:3px 0 0; display:flex; flex-direction:column; gap:2px}
@@ -387,7 +387,7 @@ main{margin:0}
 
 .subs{display:flex; flex-direction:column; gap:2px; margin-top:6px}
 .subs .check{margin-top:0}
-.subhead{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:18.5px; line-height:1.3; margin-top:7px}
+.subhead{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:18.5px; line-height:1.3; margin-top:7px}
 .subhead + .check{margin-top:0}
 .subs + .check{margin-top:0}
 
@@ -424,7 +424,7 @@ main{margin:0}
 .pinbox iframe{width:100%; height:200px; border:0; display:block; background:var(--fill)}
 
 .nextmove{margin-top:8px; padding:7px 10px 7px 11px; border-radius:12px; background:var(--fill)}
-.nextmove-h{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; color:var(--coral-ink); margin-bottom:1px}
+.nextmove-h{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; color:var(--coral-ink); margin-bottom:1px}
 .leg{display:flex; flex-direction:column; gap:1px; margin:1px 0 0 1px; padding:2px 0 1px 10px;
   border-left:2px dotted var(--coral)}
 .leg-main{font-size:17px; font-weight:700; line-height:1.38}
@@ -454,7 +454,7 @@ main{margin:0}
 .tickets{display:grid; grid-template-columns:1fr; gap:10px}
 @media (min-width:860px){ .tickets{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .ticket{background:var(--card); border-radius:var(--r-l); padding:16px 16px 14px; border:1px solid var(--line)}
-.ticket h3{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.28;
+.ticket h3{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.28;
   padding-bottom:9px; border-bottom:2px dashed var(--line)}
 .kv{display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin-top:10px}
 .kv dt{font-size:16px; color:var(--quiet); font-weight:700; padding-top:1px}
@@ -473,7 +473,7 @@ main{margin:0}
   color:var(--cream); font-size:14px; font-weight:700; line-height:1.7}
 .gcard .gcap{display:block; padding:7px 10px 9px; border-top:1px solid var(--line)}
 .gcard .gcap b{display:block; font-size:15.5px; color:var(--quiet); font-weight:700; line-height:1.3}
-.gcard .gcap span{display:block; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:21px; line-height:1.2; margin-top:1px; letter-spacing:.005em; overflow-wrap:anywhere}
+.gcard .gcap span{display:block; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:21px; line-height:1.2; margin-top:1px; letter-spacing:.005em; overflow-wrap:anywhere}
 
 .costs{background:var(--card); border-radius:var(--r-l); padding:6px 16px; border:1px solid var(--line)}
 .cost{display:flex; flex-direction:column; gap:1px; padding:11px 0; min-height:44px}
@@ -487,24 +487,24 @@ main{margin:0}
 .tipcard{background:var(--card); border-radius:var(--r-l); padding:15px 16px; margin-top:10px;
   border:1px solid var(--line)}
 .twocol .tipcard{margin-top:0}
-.tipcard h3{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.28; margin-bottom:8px}
+.tipcard h3{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.28; margin-bottom:8px}
 .tipcard p{font-size:18.5px; line-height:1.55}
 .tipcard p + p{margin-top:3px}
 .phgroup{font-weight:700; font-size:18.5px; margin-top:12px !important}
 .phrase{background:var(--fill); border-radius:var(--r-m); padding:10px 12px; margin-top:8px}
-.phrase .jp{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:21px; line-height:1.4}
+.phrase .jp{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:21px; line-height:1.4}
 .phrase .kr{font-size:17.5px; margin-top:2px}
 .phrase .ro{font-size:16px; color:var(--quiet); margin-top:2px}
 .phrase .jp, .phrase .kr, .phrase .ro, .bigphrase .jp, .bigphrase .kr{word-break:normal; overflow-wrap:anywhere}
 .bigphrase{background:var(--sea); color:var(--paper); border-radius:var(--r-m); padding:14px; margin-top:10px}
 .bigphrase .lbl{font-size:15.5px; font-weight:700; opacity:.9}
-.bigphrase .jp{font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:32px; line-height:1.2; letter-spacing:.005em; margin-top:4px}
+.bigphrase .jp{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:32px; line-height:1.2; letter-spacing:.005em; margin-top:4px}
 .bigphrase .kr{font-size:17.5px; margin-top:4px}
 
 .foods{display:grid; grid-template-columns:1fr; gap:10px}
 @media (min-width:860px){ .foods{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .foodcard{background:var(--card); border-radius:var(--r-l); padding:15px 16px; border:1px solid var(--line)}
-.foodcard h3{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.3}
+.foodcard h3{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.3}
 .foodcard p{font-size:17.5px; color:var(--ink); line-height:1.5; margin-top:4px}
 
 /* ── 체크리스트 ── */
@@ -513,11 +513,11 @@ main{margin:0}
 .packtotal{display:flex; align-items:center; gap:12px; background:var(--sea-soft); border-radius:var(--r-l);
   padding:12px 16px; margin-top:18px}
 .packtotal .packicon{font-size:26px; line-height:1}
-.packtotal .packlabel{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:21px; line-height:1.3}
-.packtotal b{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:33px; color:var(--sea); line-height:1.2}
+.packtotal .packlabel{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:21px; line-height:1.3}
+.packtotal b{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:33px; color:var(--sea); line-height:1.2}
 .group{margin-top:14px}
 .group-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:0 4px; margin-bottom:6px}
-.group-head h3{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.28}
+.group-head h3{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:23.5px; line-height:1.28}
 .group-head span{font-size:16.5px; font-weight:700; color:var(--quiet); white-space:nowrap}
 
 /* ── 현지 TIP ── */
@@ -571,10 +571,10 @@ main{margin:0}
 .jp-seg button:active{transform:scale(.97)}
 .jp-seg button[aria-pressed="true"]{background:var(--sea); color:var(--paper); box-shadow:var(--shadow-s)}
 .jp-lbl{display:block; font-size:16px; font-weight:700; color:var(--quiet); margin:10px 2px 4px}
-.jp-ta{display:block; width:100%; min-height:86px; resize:vertical; border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:19px; line-height:1.45}
+.jp-ta{display:block; width:100%; min-height:86px; resize:vertical; border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:19px; line-height:1.45}
 .jp-ta:focus{outline:none; box-shadow:0 0 0 2px var(--sea)}
 .jp-ta::placeholder{color:var(--quiet); opacity:.85}
-.jp-search{display:block; width:100%; min-height:46px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:18px; -webkit-appearance:none; appearance:none}
+.jp-search{display:block; width:100%; min-height:46px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:18px; -webkit-appearance:none; appearance:none}
 .jp-search:focus{outline:none; box-shadow:0 0 0 2px var(--sea)}
 .jp-search::placeholder{color:var(--quiet); opacity:.9}
 .jp-hint{margin-top:6px; font-size:15.5px; line-height:1.45; color:var(--quiet)}
@@ -591,12 +591,12 @@ main{margin:0}
 .jp-out-h{display:flex; align-items:center; justify-content:space-between; gap:8px}
 .jp-out-h > span{font-size:15.5px; font-weight:700; color:var(--quiet)}
 .jp-out-h .jbtn{flex:0 0 auto; padding:0 12px}
-.jp-out-t{margin-top:5px; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:23.5px; font-weight:700; line-height:1.75; color:var(--ink); overflow-wrap:anywhere}
-.jp-out-ja{margin:5px 0 0; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:22px; font-weight:700; line-height:1.75; color:var(--ink); overflow-wrap:anywhere}
+.jp-out-t{margin-top:5px; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:23.5px; font-weight:700; line-height:1.75; color:var(--ink); overflow-wrap:anywhere}
+.jp-out-ja{margin:5px 0 0; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:22px; font-weight:700; line-height:1.75; color:var(--ink); overflow-wrap:anywhere}
 .jp-out-t ruby, .jp-out-ja ruby{ruby-position:over; ruby-align:center}
-.jp-out-t rt, .jp-out-ja rt{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:.52em; font-weight:700; line-height:1.1; color:var(--quiet); letter-spacing:0}
+.jp-out-t rt, .jp-out-ja rt{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:.52em; font-weight:700; line-height:1.1; color:var(--quiet); letter-spacing:0}
 .jp-out-sub{margin:6px 0 0; font-size:17.5px; font-weight:700; line-height:1.5; color:var(--ink); overflow-wrap:anywhere}
-.jp-out-sub b{display:inline-block; margin-right:6px; padding:0 8px; border-radius:999px; background:var(--card); color:var(--sea); font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:15.5px; font-weight:700; line-height:1.65; vertical-align:1px; white-space:nowrap}
+.jp-out-sub b{display:inline-block; margin-right:6px; padding:0 8px; border-radius:999px; background:var(--card); color:var(--sea); font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:15.5px; font-weight:700; line-height:1.65; vertical-align:1px; white-space:nowrap}
 .jp-msg{margin-top:8px; font-size:16px; font-weight:700; line-height:1.45; color:var(--coral-ink); background:var(--coral-soft); border-radius:12px; padding:8px 10px}
 .jp-photo{margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); min-width:0}
 .jp-photo .lbtn{width:100%}
@@ -604,7 +604,7 @@ main{margin:0}
 .jp-photo-prev img{display:block; width:100%; max-height:320px; height:auto; object-fit:contain}
 .jp-prog{background:var(--card); border:1px solid var(--line); border-radius:var(--r-l); padding:12px 14px; min-width:0}
 .jp-prog-row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:16.5px; font-weight:700; color:var(--quiet)}
-.jp-prog-row b{font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:21px; font-weight:700; color:var(--sea); line-height:1.2; white-space:nowrap}
+.jp-prog-row b{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:21px; font-weight:700; color:var(--sea); line-height:1.2; white-space:nowrap}
 .jp-prog-bar{display:flex; height:10px; margin-top:7px; border-radius:999px; background:var(--fill); overflow:hidden}
 .jp-prog-bar i{display:block; height:100%; width:0%; transition:width .25s ease-out}
 .jp-prog-bar .done{background:var(--ok)}
@@ -618,7 +618,7 @@ main{margin:0}
 .jp-ctl{display:flex; flex-direction:column; gap:8px; margin-top:8px; background:var(--card); border:1px solid var(--line); border-radius:var(--r-l); padding:12px; min-width:0}
 .jp-cats{display:flex; gap:5px; overflow-x:auto; padding:1px 1px 3px; min-width:0; max-width:100%; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain}
 .jp-cats::-webkit-scrollbar{display:none}
-.jp-chip{flex:0 0 auto; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16px; white-space:nowrap; cursor:pointer}
+.jp-chip{flex:0 0 auto; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16px; white-space:nowrap; cursor:pointer}
 .jp-chip i{font-style:normal; opacity:.7; font-size:14.5px}
 .jp-chip:active{transform:scale(.96)}
 .jp-chip[aria-pressed="true"]{background:var(--sea); border-color:var(--sea); color:var(--paper)}
@@ -633,7 +633,7 @@ main{margin:0}
 .jp-no{font-size:14px; font-weight:700; color:var(--quiet); letter-spacing:.02em; white-space:nowrap}
 .jp-cat{font-size:14px; font-weight:700; line-height:1.35; padding:2px 9px; border-radius:999px; background:var(--fill); color:var(--quiet); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:62%}
 .jp-kind{margin-left:auto; font-size:14px; font-weight:700; color:var(--sea); white-space:nowrap}
-.jp-ja{margin:5px 0 0; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:26px; font-weight:700; line-height:1.3; color:var(--ink); overflow-wrap:anywhere}
+.jp-ja{margin:5px 0 0; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:26px; font-weight:700; line-height:1.3; color:var(--ink); overflow-wrap:anywhere}
 .jpcard[data-status="done"] .jp-ja{color:var(--quiet)}
 .jp-ro{margin:2px 0 0; font-size:15.5px; line-height:1.35; color:var(--quiet); overflow-wrap:anywhere}
 .jp-ko{margin:4px 0 0; font-size:18.5px; font-weight:700; line-height:1.4; color:var(--ink); overflow-wrap:anywhere}
@@ -654,12 +654,12 @@ main{margin:0}
 
 
 /* ── 여행 일본어 정리: 표지 일본어 버튼 · 일차별 머리글 · 이동 버튼 ── */
-.hero-jp{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:50px; padding:0 20px; border:1px solid rgba(255,248,236,.42); border-radius:999px; background:rgba(10,20,26,.58); color:#FFF8EC; font-family:"Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:19px; letter-spacing:0; cursor:pointer; -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2); box-shadow:0 8px 24px rgba(0,0,0,.28); transition:transform .12s ease-out}
+.hero-jp{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:50px; padding:0 20px; border:1px solid rgba(255,248,236,.42); border-radius:999px; background:rgba(10,20,26,.58); color:#FFF8EC; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:19px; letter-spacing:0; cursor:pointer; -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2); box-shadow:0 8px 24px rgba(0,0,0,.28); transition:transform .12s ease-out}
 .hero-jp:active{transform:scale(.97)}
 .jp-seg.jp-seg4{border-radius:22px; grid-template-columns:repeat(2,minmax(0,1fr))}
 .jp-seg.jp-seg4 button{border-radius:16px; padding:0 6px}
 .jp-days{margin-top:2px}
-.jp-dayhead{grid-column:1/-1; margin:10px 2px 0; padding-top:10px; border-top:2px dashed var(--line); font-family:"Nanum Brush Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:25px; line-height:1.18; letter-spacing:.005em; color:var(--ink); text-wrap:balance}
+.jp-dayhead{grid-column:1/-1; margin:10px 2px 0; padding-top:10px; border-top:2px dashed var(--line); font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:25px; line-height:1.18; letter-spacing:.005em; color:var(--ink); text-wrap:balance}
 .jp-dayhead:first-child{margin-top:0; padding-top:0; border-top:0}
 .jp-dayhead.jp-rank{font-size:23px; color:var(--sea-deep)}
 .jpjump{display:flex; margin-top:8px}
@@ -1708,7 +1708,7 @@ function routeSvg(d){
     const a=st[k-1], b=st[k];
     path += ` Q ${(a.x+b.x)/2} ${Math.min(a.y,b.y)-13} ${b.x} ${b.y}`;
   }
-  const pins = st.map((s,k)=>`<circle cx="${s.x}" cy="${s.y}" r="12" fill="var(--sea)"/><text x="${s.x}" y="${s.y+4.6}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--paper)" font-family="'Nanum Pen', Pretendard, sans-serif">${k+1}</text><text x="${s.x}" y="${s.y+28}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="'Nanum Pen', Pretendard, sans-serif">${esc(s.l)}</text>`).join('');
+  const pins = st.map((s,k)=>`<circle cx="${s.x}" cy="${s.y}" r="12" fill="var(--sea)"/><text x="${s.x}" y="${s.y+4.6}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--paper)" font-family="'Nanum Pen Script', 'Nanum Pen', Pretendard, sans-serif">${k+1}</text><text x="${s.x}" y="${s.y+28}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="'Nanum Pen Script', 'Nanum Pen', Pretendard, sans-serif">${esc(s.l)}</text>`).join('');
   return `<figure class="route"><svg viewBox="0 0 360 112" role="img" aria-label="${esc(d.routeAria)}"><rect width="360" height="112" rx="14" fill="var(--sea-soft)"/><path d="M0 84 C 52 68, 100 94, 152 80 C 210 65, 262 92, 316 78 C 334 73, 348 78, 360 74 L360 112 L0 112 Z" fill="var(--paper)" opacity=".7"/><path d="M14 16 q 8 -5 16 0 M 320 18 q 8 -5 16 0 M 160 101 q 8 -5 16 0" stroke="var(--sea)" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/><path d="${path}" fill="none" stroke="var(--coral)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 7"/>${pins}</svg><figcaption>${esc(d.routeCaption)}</figcaption></figure>`;
 }
 
@@ -1811,7 +1811,7 @@ function renderShopping(){
   const stops = [{x:46,y:60,l:'숙소'},{x:140,y:44,l:'캐널시티'},{x:228,y:62,l:'미나'},{x:314,y:44,l:'파르코'}];
   let path = `M ${stops[0].x} ${stops[0].y}`;
   for(let k=1;k<stops.length;k++){ const a=stops[k-1], b=stops[k]; path += ` Q ${(a.x+b.x)/2} ${Math.min(a.y,b.y)-13} ${b.x} ${b.y}`; }
-  const pins = stops.map((s,k)=>`<circle cx="${s.x}" cy="${s.y}" r="12" fill="var(--sea)"/><text x="${s.x}" y="${s.y+4.6}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--paper)" font-family="'Nanum Pen', Pretendard, sans-serif">${k+1}</text><text x="${s.x}" y="${s.y+28}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="'Nanum Pen', Pretendard, sans-serif">${esc(s.l)}</text>`).join('');
+  const pins = stops.map((s,k)=>`<circle cx="${s.x}" cy="${s.y}" r="12" fill="var(--sea)"/><text x="${s.x}" y="${s.y+4.6}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--paper)" font-family="'Nanum Pen Script', 'Nanum Pen', Pretendard, sans-serif">${k+1}</text><text x="${s.x}" y="${s.y+28}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="'Nanum Pen Script', 'Nanum Pen', Pretendard, sans-serif">${esc(s.l)}</text>`).join('');
   document.getElementById('shopMap').innerHTML = `<figure class="route"><svg viewBox="0 0 360 112" role="img" aria-label="후쿠오카 쇼핑·인형뽑기 지도"><rect width="360" height="112" rx="14" fill="var(--sea-soft)"/><path d="M0 84 C 52 68, 100 94, 152 80 C 210 65, 262 92, 316 78 C 334 73, 348 78, 360 74 L360 112 L0 112 Z" fill="var(--paper)" opacity=".7"/><path d="M14 16 q 8 -5 16 0 M 320 18 q 8 -5 16 0 M 160 101 q 8 -5 16 0" stroke="var(--sea)" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/><path d="${path}" fill="none" stroke="var(--coral)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 7"/>${pins}</svg><figcaption>숙소 기준 쇼핑 동선 캐널시티 8분 · 미나 16분 · 텐진/파르코 17분</figcaption></figure>`;
   document.getElementById('shopAirport').innerHTML = SHOP_AIRPORT.map((s,i)=> checkHtml('shop:ap'+i, s[0], s[1])).join('');
   document.getElementById('shopChar').innerHTML = SHOP_CHAR.map((s,i)=> checkHtml('shop:ch'+i, s[0], s[1])).join('');
