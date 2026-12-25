@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-wide data-tab="itinerary" data-screen="hero" data-slide-mode="hero">
+<html lang="ko" data-wide data-tab="itinerary" data-screen="hero" data-slide-mode="hero" data-auth="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -667,6 +667,8 @@ main{margin:0}
 .jpjump{display:flex; margin-top:8px}
 .lbtn.goto-jp{background:var(--sea-soft); color:var(--sea-deep)}
 </style>
+<link rel="stylesheet" href="family.css">
+<link rel="stylesheet" href="family-integration.css">
 </head>
 <body>
 <header class="hero" id="hero" aria-label="여행 표지">
@@ -740,7 +742,9 @@ main{margin:0}
       <div class="hero-cta-row">
         <button type="button" class="hero-cta" id="heroGo">일정 보기 <span aria-hidden="true">↓</span></button>
         <button type="button" class="hero-jp" id="heroJp" data-goto-jp>일본어 공부 <span aria-hidden="true">→</span></button>
+        <button type="button" class="hero-jp hero-fam" id="heroFam" data-goto-family>가족 <span aria-hidden="true">→</span></button>
         <span class="hero-badge">핵심 예약 7/7 완료</span>
+        <button type="button" class="hero-me" id="heroMe" hidden aria-label="내 계정"><span class="hero-me-av" aria-hidden="true">🙂</span><span class="hero-me-name">나</span></button>
       </div>
     </div>
   </div>
@@ -749,6 +753,7 @@ main{margin:0}
 <div class="tabs-wrap">
   <nav class="tabs" role="tablist" aria-label="여행 정보">
     <button class="tab" role="tab" data-tab="japanese" aria-selected="false">일본어 공부</button>
+    <button class="tab tab-family" role="tab" id="tabFamily" data-tab="family" aria-selected="false">가족</button>
     <button class="tab" role="tab" data-tab="itinerary" aria-selected="true">일차별 일정표</button>
     <button class="tab" role="tab" data-tab="bookings" aria-selected="false">예약 · 비용</button>
     <button class="tab" role="tab" data-tab="shopping" aria-selected="false">쇼핑 · 기념품</button>
@@ -1034,6 +1039,12 @@ main{margin:0}
     </div>
   </section>
 
+  <section class="panel panel-family" data-panel="family" id="family-panel" role="tabpanel" aria-label="가족" hidden>
+    <div id="family-view" class="fb-scope">
+      <div id="fb-app" class="app"><div class="boot" role="status">가족 보드를 준비하고 있어요…</div></div>
+    </div>
+  </section>
+
   <footer class="foot" id="foot" hidden>2027.01.04 – 01.07 · 후쿠오카 &amp; 유후인 3박 4일</footer>
 </main>
 
@@ -1050,6 +1061,19 @@ main{margin:0}
   <p class="lb-cap" id="lbCap"></p>
 </div>
 <audio id="jpAudio" playsinline preload="auto" style="display:none"></audio>
+
+<!-- 로그인 게이트: 인증(그리고 2단계 온보딩) 전에는 이 화면만 보인다 -->
+<div id="auth-gate" class="fb-scope" hidden>
+  <div id="fb-auth-root" class="fb-auth-root"></div>
+</div>
+
+<!-- 가족 보드 오버레이(시트 · 라이트박스 · 토스트) -->
+<div id="fb-overlays" class="fb-scope">
+  <div id="fb-lightbox" class="lightbox" hidden></div>
+  <div id="fb-sheet-root"></div>
+  <div id="fb-toast" class="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
 <script>
 const P = {
   fuk_airport:{lat:'33.584825', lng:'130.444312', name:'후쿠오카공항 국제선 터미널'},  /* 2026-12-21 Google 지도로 국제선 터미널 좌표 확인 */
@@ -2075,7 +2099,7 @@ function showTab(name){
   document.querySelectorAll('button[role="tab"][data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
   document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
   const foot = document.getElementById('foot');
-  if(foot) foot.hidden = (name === 'itinerary');
+  if(foot) foot.hidden = (name === 'itinerary' || name === 'family');
   try{ sessionStorage.setItem('trip2027:tab', name); }catch(e){}
   if(name === 'itinerary'){
     layoutVars();
@@ -3691,5 +3715,10 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<!-- 가족 보드(로그인 게이트 + 가족 탭) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.example.js"></script>
+<script src="family.js"></script>
+<script src="family-shell.js"></script>
 </body>
 </html>

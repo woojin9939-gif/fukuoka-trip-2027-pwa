@@ -1,0 +1,60 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   후쿠오카·유후인 PWA + 가족 보드 통합 미리보기 — 연결 스타일
+   ────────────────────────────────────────────────────────────────────────────
+   · family.css 는 `.fb-scope` 아래로만 적용되도록 스코프해 두었다(로그인 게이트 ·
+     가족 탭 패널 · 오버레이). 이 파일은 그 경계에서 PWA 쪽과 이어 붙이는 규칙만 담는다.
+   · 로그인 전에는 #auth-gate 만 화면에 보이고, 로그인(그리고 2단계 온보딩)이 끝나면
+     후쿠오카 표지가 그대로 나타난다.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. 로그인 게이트: 인증 전에는 PWA 를 자리만 남기고 숨긴다 (측정값 유지) ── */
+html[data-auth="locked"]{scroll-snap-type:none !important; overflow:hidden !important;}
+html[data-auth="locked"] body{overflow:hidden !important;}
+html[data-auth="locked"] body > :not(#auth-gate):not(#fb-overlays){visibility:hidden !important; pointer-events:none !important;}
+
+#auth-gate{position:fixed; inset:0; z-index:60; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  background:var(--paper); color:var(--ink);}
+#auth-gate[hidden]{display:none !important;}
+#fb-auth-root{min-height:100%;}
+#fb-overlays.fb-scope{background:none; overflow:visible;}
+
+/* 시트·라이트박스가 열려 있는 동안에는 PWA 문서 스크롤도 잠근다 */
+html.fb-sheet-open, html.fb-lb-open{overflow:hidden !important;}
+
+/* ── 2. 표지: '가족' 버튼 · 내 프로필 알약 ── */
+.hero-fam{padding:0 17px;}
+.hero-me{align-items:center; gap:6px; min-height:38px; padding:0 14px 0 5px; margin:0;
+  border-radius:999px; border:1px solid rgba(255,248,236,.28); background:rgba(10,20,26,.58); color:#FFF8EC;
+  font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  font-weight:700; font-size:17px; letter-spacing:.01em; line-height:1.1; white-space:nowrap; max-width:168px; cursor:pointer;
+  box-shadow:none; -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2);}
+.hero-me:not([hidden]){display:inline-flex;}
+.hero-me:active{transform:scale(.97);}
+.hero-me-av{flex:none; width:27px; height:27px; border-radius:999px; display:grid; place-items:center;
+  background:var(--me-color, #1D5D78); font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:15px; line-height:1;}
+.hero-me-name{min-width:0; overflow:hidden; text-overflow:ellipsis;}
+
+/* ── 3. '가족' 탭 패널 ── */
+/* 가족 탭에서는 탭 바 뒤로 흐르는 내용이 비치지 않게 종이색으로 덮는다 */
+html[data-tab="family"] .tabs-wrap{background:var(--paper);}
+.panel-family{padding:calc(var(--tabsh, 62px) + 8px) 0 calc(24px + env(safe-area-inset-bottom)); max-width:none; animation:none;}
+#family-panel[hidden]{display:none !important;}
+#family-view{position:relative;}
+#family-panel .fb-scope .boot{min-height:60svh;}
+/* 탭 바(고정, 약 62px) 아래로 가족 보드 머리글이 붙는다 */
+#family-panel .fb-scope .app-head{top:var(--tabsh, 62px); z-index:30;}
+#family-panel .fb-scope .fab{z-index:35;}
+
+/* ── 4. PWA 와 이름이 겹치는 클래스(sec-title · sec-count · lb-btn · lb-stage)를 가족 보드 원래 모양으로 되돌린다 ── */
+.fb-scope .sec-title{margin:0; display:block; flex-wrap:nowrap; align-items:normal; gap:0; letter-spacing:normal; text-wrap:initial;}
+.fb-scope .sec-title:first-child{margin-top:0;}
+.fb-scope .sec-count{display:inline; background:none; border-radius:0; padding:0; font-family:inherit; font-size:14px; font-weight:400; line-height:inherit; letter-spacing:normal; color:var(--quiet);}
+.fb-scope .lb-btn{min-width:0; min-height:0;}
+.fb-scope .lb-stage{margin-top:0;}
+.fb-scope .lb-stage img{background:none;}
+
+/* ── 5. 다크 모드: 게이트 배경과 '가족' 탭 글자 대비 ── */
+@media (prefers-color-scheme: dark){
+  #auth-gate{background:var(--paper);}
+  html:not([data-tab="itinerary"]) .tab-family[aria-selected="true"]{color:#0D1B24;}
+}

@@ -1,8 +1,8 @@
-/* 후쿠오카·유후인 2027 — Service Worker
+/* 후쿠오카·유후인 2027 + 가족 보드 통합 미리보기 — Service Worker
    앱 셸(HTML·manifest·아이콘·동선 지도 4장)을 미리 캐시하고,
    images/ 와 audio/ 는 한 번 본 항목을 런타임 캐시해 오프라인에서도 동작하게 한다.
    오디오의 Range 요청도 캐시된 MP3 를 잘라 206 으로 응답한다. */
-const VERSION = 'fukuoka-trip-2027-v3';
+const VERSION = 'fukuoka-trip-2027-v4';
 const SHELL_CACHE = VERSION + '-shell';
 const IMG_CACHE = VERSION + '-images';
 const AUDIO_CACHE = VERSION + '-audio';
@@ -13,6 +13,7 @@ function abs(u){ return new URL(u, self.location.href).href; }
 const SHELL = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
+  './family.css', './family-integration.css', './family.js', './family-shell.js', './config.example.js',
   './images/map-day1.jpg', './images/map-day2.jpg', './images/map-day3.jpg', './images/map-day4.jpg'
 ].map(abs);
 
