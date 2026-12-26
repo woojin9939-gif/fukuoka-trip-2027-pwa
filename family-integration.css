@@ -43,9 +43,8 @@ html.fb-sheet-open, html.fb-lb-open{overflow:hidden !important;}
 .hero-me-name{min-width:0; overflow:hidden; text-overflow:ellipsis;}
 
 /* ── 3. '가족' 탭 패널 ── */
-/* 가족 탭에서는 탭 바 뒤로 흐르는 내용이 비치지 않게 종이색 그라디언트로 덮는다.
-   탭 바 자체는 어느 탭에서든 같은 화이트 + 블랙 글자 Liquid Glass(v11). */
-html[data-tab="family"] .tabs-wrap{background:linear-gradient(180deg, var(--paper) 62%, transparent 100%);}
+/* v12: 가족 탭에서도 탭 바 뒤에 불투명한 띠를 두지 않는다 — 보드의 카드·사진이
+   떠 있는 화이트 Liquid Glass 알약 뒤로 그대로 지나가며 유리를 물들인다. */
 .panel-family{padding:calc(var(--tabsh, 62px) + 8px) 0 calc(24px + env(safe-area-inset-bottom)); max-width:none; animation:none;}
 #family-panel[hidden]{display:none !important;}
 /* 🌊 가족 탭은 자체 스크롤 레이어(position:fixed)로 띄운다 — 문서(히어로)는 스크롤되지 않으므로
@@ -78,5 +77,4 @@ html[data-tab="family"] .panel-family .board{padding-top:var(--tabsh, 62px);}
    상단 메뉴 바는 다크 모드에서도 화이트 유리 + 블랙 글자 그대로다(v11). */
 @media (prefers-color-scheme: dark){
   #auth-gate{background:#DCE8FA;}
-  html[data-tab="family"] .tabs-wrap{background:linear-gradient(180deg, var(--paper) 62%, transparent 100%);}
 }

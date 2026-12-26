@@ -34,7 +34,7 @@
    개요의 동선 지도·날씨·옷차림은 기본 화면을 해치지 않도록 아래 시트에 접어 둔다.
    바탕·카드·잉크는 🧊 아이스블루 톤(v11) — 배경 #DCE8FA · 소프트 표면 #B8D0F2 · 포인트 #8EAFE0
    (다크 모드는 딥 슬레이트 블루 #162133 · #1E2D45 · #2B3F5E + #DCE8FA/#B8D0F2/#8EAFE0 잉크).
-   상단 메뉴 바는 라이트·다크 모두 화이트 유리 + 블랙 글자(v11 리퀴드 글래스)이고,
+   상단 메뉴 바는 라이트·다크 모두 화이트 유리 + 블랙 글자(v12 리퀴드 글래스 · 공유 모핑 알약)이고,
    보이는 버튼은 일본어 공부 · 가족 · 일차별 일정표 · 더보기 4개, 나머지 탭은 더보기 팝오버 안에 있다.
    표지(히어로)와 DAY 01~04 개요 사진 화면은 원래의 크림빛 화보 스타일(#FFF8EC)을 그대로 두었다.
    제목·숫자·큰 숫자에 Nanum Brush Script, 본문·카드 제목·버튼에 Nanum Pen
@@ -157,53 +157,80 @@ img,svg{display:block}
   font-size:16px; font-weight:700; letter-spacing:.01em; white-space:nowrap;
   -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2)}
 
-/* ── 탭: 화이트 + 블랙 글자 Liquid Glass 메뉴 바 (v11) ──
-   화면 맨 위에 고정(fixed)되어 흐름 높이를 차지하지 않는다 → 개요·스톱 사진이 화면 끝까지 꽉 찬다.
-   표지(data-screen="hero")에서는 슬며시 숨는다. 보이는 버튼은 일본어 공부 · 가족 · 일차별 일정표 ·
-   더보기 4개뿐이고 나머지 5개 탭은 더보기 팝오버(.tabs-more) 안에 있다.
-   바는 라이트·다크 모두 화이트 반투명 유리 + 검정 글자. 재질(blur·림 하이라이트·스페큘러)은
-   파일 끝의 Liquid Glass 블록(.lg — .tabs, .tabs-more 포함)에서 준다. */
-.tabs-wrap{position:fixed; top:0; left:0; right:0; z-index:40; pointer-events:none;
+/* ── 탭: 화면 위로 떠 있는 화이트 Liquid Glass 메뉴 바 (v12 — Apple 공식 Liquid Glass 구조) ──
+   · tabs-wrap 은 완전히 투명하다 — 바 뒤에 불투명한 헤더 띠를 두지 않으므로 스크롤되는
+     사진·카드·색이 유리 알약 뒤로 그대로 지나가며 유리빛을 물들인다(floating functional layer).
+   · 활성 표시는 버튼마다 따로 켜고 끄는 배경이 아니라, 유리 바 안의 단 하나의 공유 알약
+     (.tab-glass-pill — glassEffectID + GlassEffectContainer)이 탭 사이를 스프링으로
+     미끄러지며 늘었다 줄었다 한다. 누르면 젤리처럼 살짝 늘고 스페큘러가 스친다.
+   · 보이는 버튼은 일본어 공부 · 가족 · 일차별 일정표 · 더보기 4개뿐이고 나머지 5개 탭은
+     더보기 팝오버(.tabs-more) 안에 있다. 더보기 팝오버는 더보기 버튼 자리에서 물방울처럼
+     부풀어 오른다(materialize). 재질은 파일 끝 Liquid Glass 블록에서 준다. */
+.tabs-wrap{position:fixed; top:0; left:0; right:0; z-index:40; pointer-events:none; background:transparent;
   padding:calc(6px + env(safe-area-inset-top)) 12px 6px;
   transition:opacity .22s ease, transform .28s cubic-bezier(.3,.8,.3,1)}
-html[data-tab="itinerary"] .tabs-wrap{background:none}
-/* 스톱 카드를 안쪽으로 스크롤해 내용이 유리 바 뒤로 지나갈 때는, 바 높이까지 종이색으로
-   부드럽게 덮어 카드 윗부분이 뚝 잘려 보이지 않게 한다. */
-html[data-tab="itinerary"][data-slide-mode="stop"] .tabs-wrap::before{content:""; position:absolute; left:0; right:0; top:0; height:100%;
-  background:linear-gradient(180deg, var(--paper) 0%, var(--paper) 72%, transparent 100%); pointer-events:none; z-index:-1}
-html:not([data-tab="itinerary"]) .tabs-wrap{background:linear-gradient(180deg, var(--paper) 58%, transparent 100%)}
+html[data-tab="itinerary"] .tabs-wrap, html:not([data-tab="itinerary"]) .tabs-wrap{background:none}
+/* 스크롤 엣지 효과 — 바 뒤로 지나는 내용이 뚝 잘리지 않도록, 바 바로 아래에만 아주 옅은
+   진행형 블러·페이드를 마스크로 펼친다(불투명한 띠가 아니라 유리 가장자리의 연속). */
+.tabs-wrap::before{content:""; position:absolute; left:0; right:0; top:0; height:calc(100% + 16px); pointer-events:none; z-index:-1;
+  background:linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.12) 62%, rgba(255,255,255,0) 100%);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.25) 0%, #000 58%, transparent 100%);
+  mask-image:linear-gradient(180deg, rgba(0,0,0,.25) 0%, #000 58%, transparent 100%)}
 html[data-screen="hero"] .tabs-wrap{opacity:0; transform:translateY(-14px)}
 html[data-screen="hero"] .tabs .tab, html[data-screen="hero"] .tabs-more{pointer-events:none}
-.tabs{display:flex; align-items:center; gap:3px; overflow:hidden; padding:4px; max-width:960px; margin:0 auto;
-  border-radius:999px; border:1px solid rgba(142,175,224,.48); pointer-events:auto;}
-.tab{flex:1 1 auto; min-width:0; min-height:42px; padding:0 9px; border:0; border-radius:999px; background:transparent;
+.tabs{position:relative; display:flex; align-items:center; gap:3px; overflow:visible; padding:4px; max-width:960px; margin:0 auto;
+  border-radius:999px; border:1px solid rgba(255,255,255,.80); pointer-events:auto; isolation:isolate}
+/* 공유 모핑 알약 — 하나의 유리가 탭 사이를 스프링으로 미끄러지며 폭과 위치를 바꾼다 */
+.tab-glass-pill{position:absolute; left:0; top:4px; bottom:4px; width:0; z-index:-1; border-radius:999px; pointer-events:none; overflow:hidden;
+  background:
+    radial-gradient(90px 60px at var(--lg-x, 50%) var(--lg-y, 30%), rgba(255,255,255,.92), rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, rgba(233,241,253,.95) 0%, rgba(220,232,250,.90) 52%, rgba(199,218,246,.94) 100%);
+  box-shadow:0 2px 10px rgba(30,58,95,.20), 0 0 0 1px rgba(142,175,224,.60),
+    inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(142,175,224,.62);
+  transform:translateX(var(--pill-x, 0px));
+  transform-origin:center center;
+  transition:transform .56s cubic-bezier(.32,1.18,.45,1), width .56s cubic-bezier(.32,1.18,.45,1),
+    scale .44s cubic-bezier(.32,1.18,.45,1), opacity .18s ease;
+  opacity:0; will-change:transform, width}
+.tab-glass-pill.ready{opacity:1}
+.tab-glass-pill.no-anim{transition:none}
+.tab-glass-pill.stretch{scale:1.07 .92}
+.tab-glass-pill.stretch-r{scale:1.07 .92; transform-origin:left center}
+.tab-glass-pill.stretch-l{scale:1.07 .92; transform-origin:right center}
+.tab-glass-pill::after{content:""; position:absolute; inset:-20% -40%; pointer-events:none; opacity:0;
+  background:linear-gradient(105deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.88) 50%, rgba(255,255,255,0) 64%);
+  transform:translateX(-70%)}
+.tab-glass-pill.sheen::after{animation:pillSheen .62s cubic-bezier(.32,1.18,.45,1)}
+@keyframes pillSheen{0%{opacity:0; transform:translateX(-70%)} 30%{opacity:1} 100%{opacity:0; transform:translateX(70%)}}
+.tab{position:relative; z-index:1; flex:1 1 auto; min-width:0; min-height:42px; padding:0 9px; border:0; border-radius:999px; background:transparent;
   color:#000000; font-weight:700; font-size:clamp(14.5px, 4.1vw, 16.5px); letter-spacing:-.012em; line-height:1.1;
   cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:4px;
-  transition:transform .38s cubic-bezier(.34,1.56,.64,1), background-color .18s, box-shadow .22s, color .15s;
+  transition:transform .44s cubic-bezier(.32,1.18,.45,1), text-shadow .2s ease;
   -webkit-tap-highlight-color:transparent}
-.tab:active{transform:scale(.94)}
-/* 활성 알약 — 아이스블루 유리 리프트 + 검정 굵은 글자 */
-.tab[aria-selected="true"], .tab-more.active{
-  background:linear-gradient(180deg, #E9F1FD 0%, #DCE8FA 52%, #C7DAF6 100%); color:#000000;
-  box-shadow:0 2px 9px rgba(30,58,95,.18), inset 0 1px 0 rgba(255,255,255,.96), inset 0 -1px 0 rgba(142,175,224,.6),
-    0 0 0 1px rgba(142,175,224,.65);
-  transform:translateY(-1px)}
+/* .interactive() 터치 반응 — 누르면 잠깐 부풀고(scale 1.04) 빛이 퍼진다 */
+.tab::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0;
+  background:radial-gradient(90px 70px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.85), rgba(255,255,255,0) 72%);
+  transition:opacity .18s ease-out}
+.tab:active{transform:translateY(-1px) scale(1.04); text-shadow:0 0 14px rgba(255,255,255,.95)}
+.tab:active::after{opacity:1}
+.tab[aria-selected="true"], .tab-more.active{color:#000000}
 .tab-more .more-chev{display:inline-block; font-size:12px; line-height:1; transition:transform .22s ease-out}
 .tab-more .more-dot{display:none; width:5px; height:5px; border-radius:999px; background:#1E3A5F;
   box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .tab-more.active .more-dot{display:inline-block}
 .tab-more[aria-expanded="true"] .more-chev{transform:rotate(180deg)}
-/* 더보기 팝오버 — 바 바로 아래에 뜨는 화이트 Liquid Glass 메뉴 */
+/* 더보기 팝오버 — 더보기 버튼 자리(오른쪽 위)에서 물방울처럼 부풀어 오르는 materialize */
 .tabs-more{position:absolute; left:12px; right:12px; top:calc(100% - 2px); margin:0 auto; max-width:430px; z-index:2;
-  display:flex; flex-direction:column; gap:4px; padding:8px; border-radius:28px; pointer-events:auto;
-  transform-origin:top center; animation:moreIn .24s cubic-bezier(.2,.9,.3,1.2)}
+  display:flex; flex-direction:column; gap:4px; padding:8px; border-radius:28px; border:1px solid rgba(255,255,255,.75); pointer-events:auto;
+  transform-origin:top right; opacity:0; transform:translateY(-8px) scale(.86); filter:blur(8px)}
+.tabs-more.open{opacity:1; transform:translateY(0) scale(1); filter:blur(0)}
 .tabs-more[hidden]{display:none}
-@keyframes moreIn{from{opacity:0; transform:translateY(-10px) scale(.95)} to{opacity:1; transform:none}}
-.more-item{display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:0 12px 0 10px; border:0; border-radius:18px;
+.more-item{position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:0 12px 0 10px; border:0; border-radius:18px;
   background:transparent; color:#000000; font-weight:700; font-size:18px; letter-spacing:.005em; text-align:left; cursor:pointer;
-  transition:background-color .15s, transform .38s cubic-bezier(.34,1.56,.64,1), box-shadow .2s;
+  transition:background-color .15s, transform .44s cubic-bezier(.32,1.18,.45,1), box-shadow .2s;
   -webkit-tap-highlight-color:transparent}
-.more-item:active{transform:scale(.965); background:rgba(220,232,250,.85)}
+.more-item:active{transform:scale(1.03); background:rgba(220,232,250,.85)}
 .more-item .more-ic{flex:none; width:34px; height:34px; border-radius:12px; display:grid; place-items:center;
   background:linear-gradient(180deg,#E9F1FD,#B8D0F2); color:#1E3A5F; border:1px solid rgba(142,175,224,.55);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.92)}
@@ -388,9 +415,10 @@ main{margin:0}
 .photo:focus-visible{outline-offset:-2px}
 .photo img{width:100%; height:100%; object-fit:cover; pointer-events:none}
 
+/* v12: 라이트박스 베일은 반투명 — 위에 뜨는 clear 유리 조작 버튼(.lg-clear)이 뒤의 사진·색을 비춘다 */
 .lb{position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
-  background:rgba(15,23,42,.95); color:#DCE8FA}
+  background:rgba(8,14,26,.80); color:#F4F8FF}
 .lb-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .lb-count{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:23px; letter-spacing:.02em}
 .lb-btn{min-width:44px; min-height:44px; border:0; border-radius:999px; background:rgba(255,255,255,.14);
@@ -729,55 +757,77 @@ main{margin:0}
 .clist-inner > .subs + .subhead, .clist-inner > .check + .subhead{margin-top:8px}
 .clist-inner > .subhead + .check{margin-top:0}
 
-/* ══ 🧊 Liquid Glass 재질 (v11) ══
-   · regular (.lg): 떠 있는 메뉴 바(.tabs) · 더보기 팝오버(.tabs-more) · 인증 카드(.lg)
-   · clear (.lg-clear): 사진 크게 보기(라이트박스) 조작 버튼
-   반투명 화이트 유리 + blur/saturate, 테두리 안쪽에 겹겹의 스페큘러 림 하이라이트.
-   굴절(SVG #lg-refract)은 지원하는 브라우저에서만 ::before 유리 레이어에 건다 — 글자는 휘지 않는다. */
+/* ══ 🧊 Liquid Glass 재질 (v12 — Apple 공식 Liquid Glass 설계) ══
+   Apple 의 *Adopting Liquid Glass* · *Applying Liquid Glass to custom views* 를 그대로 따른다.
+   · regular (.lg / .tabs / .tabs-more): 떠 있는 기능성 내비게이션 크롬에만 —
+     상단 메뉴 바(.tabs) · 더보기 팝오버(.tabs-more) · 로그인/온보딩 카드(.lg).
+     흰 유리 틴트는 옅게(rgba .62–.72) + blur(24px) saturate(190%) brightness(1.06),
+     가장자리에 또렷한 스페큘러 헤어라인 림. 굴절(SVG #lg-refract)은 지원 브라우저에서만
+     ::before 유리 레이어에 건다 — 글자는 휘지 않는다.
+   · clear (.lg-clear): 미디어 위에만 — 여행·가족 라이트박스의 닫기·저장·화살표·카운터 유리.
+     흰 틴트를 거의 두지 않고 blur(18px) saturate(185%) 로 사진을 그대로 비춘다.
+   · 콘텐츠 카드에는 유리를 겹겹이 얹지 않는다(Apple: "Avoid overusing Liquid Glass effects").
+   · .interactive(): 누르면 scale(1.04) 로 부풀고 스페큘러 빛이 포인터(--lg-x/--lg-y)에서 퍼진다. */
 .lg, .tabs, .tabs-more{position:relative; isolation:isolate;
   background:
-    radial-gradient(150px 100px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.92), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.90) 0%, rgba(255,255,255,.80) 55%, rgba(238,244,253,.84) 100%);
-  -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%);
-  box-shadow:0 10px 28px rgba(30,58,95,.18), 0 1px 2px rgba(15,23,42,.08),
-    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(142,175,224,.38),
-    inset 0 0 0 1px rgba(255,255,255,.32);
-  transition:transform .42s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease-out, background-color .2s ease-out;
+    radial-gradient(150px 100px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.58), rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.60) 55%, rgba(244,248,255,.64) 100%);
+  -webkit-backdrop-filter:blur(24px) saturate(190%) brightness(1.06); backdrop-filter:blur(24px) saturate(190%) brightness(1.06);
+  box-shadow:0 12px 30px rgba(30,58,95,.20), 0 1px 2px rgba(15,23,42,.10),
+    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(142,175,224,.42),
+    inset 0 0 0 1px rgba(255,255,255,.34), 0 0 0 1px rgba(142,175,224,.32);
+  transition:transform .44s cubic-bezier(.32,1.18,.45,1), box-shadow .3s ease-out, background-color .2s ease-out;
   -webkit-tap-highlight-color:transparent}
-.lg:active, .tabs:active{transform:scale(.965); transition-duration:.09s;
-  box-shadow:0 4px 14px rgba(30,58,95,.20), 0 0 0 4px rgba(220,232,250,.55),
-    inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(142,175,224,.45)}
 .tabs-more{background:
-    radial-gradient(160px 110px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.95), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(248,251,255,.88) 100%);}
+    radial-gradient(160px 110px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.62), rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(248,251,255,.62) 100%);
+  /* materialize: scale/translate(spring) + opacity + blur-in 이 함께 움직인다 */
+  transition:opacity .2s ease-out, transform .36s cubic-bezier(.32,1.18,.45,1), filter .22s ease-out}
 /* 굴절 렌즈 레이어는 url() backdrop-filter 를 실제로 그려 주면서 아티팩트가 없는 Chromium 계열
    (html.lg-lens — JS 가 데스크톱/안드로이드 Chromium 에서만 켠다)에만 건다.
    iOS Safari·iOS Chrome 은 깨끗한 blur+saturate 유리만 쓴다. */
 html.lg-lens .lg::before, html.lg-lens .tabs::before, html.lg-lens .tabs-more::before{content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
-  -webkit-backdrop-filter:url(#lg-refract) saturate(170%); backdrop-filter:url(#lg-refract) saturate(170%);}
+  -webkit-backdrop-filter:url(#lg-refract) saturate(180%); backdrop-filter:url(#lg-refract) saturate(180%);}
+/* ── clear 변형: 사진 위 미디어 오버레이 조작 전용 ── */
 .lg-clear{position:relative; isolation:isolate;
   background:
-    radial-gradient(110px 80px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.34), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.10) 100%);
-  -webkit-backdrop-filter:blur(16px) saturate(170%); backdrop-filter:blur(16px) saturate(170%);
-  border:1px solid rgba(255,255,255,.30);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(142,175,224,.40), 0 4px 14px rgba(2,8,20,.35);
-  transition:transform .42s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease-out, background-color .2s;
+    radial-gradient(110px 80px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.30), rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.08) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(185%) brightness(1.05); backdrop-filter:blur(18px) saturate(185%) brightness(1.05);
+  border:1px solid rgba(255,255,255,.44);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.68), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 18px rgba(2,8,20,.32);
+  color:#F4F8FF;
+  transition:transform .44s cubic-bezier(.32,1.18,.45,1), box-shadow .25s ease-out, background-color .2s;
   -webkit-tap-highlight-color:transparent}
-.lg-clear:active{transform:scale(.94); transition-duration:.09s;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 3px rgba(220,232,250,.32), 0 4px 16px rgba(2,8,20,.4)}
+/* .interactive() — 누르면 살짝 부풀고(1.04) 스페큘러 글로우가 퍼진다 */
+.lg-clear::after{content:""; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none; opacity:0;
+  background:radial-gradient(circle 46px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.55), rgba(255,255,255,0) 72%);
+  transition:opacity .16s ease-out}
+.lg-clear:active{transform:scale(1.04); transition-duration:.12s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82), 0 0 0 5px rgba(255,255,255,.20), 0 6px 20px rgba(2,8,20,.4)}
+.lg-clear:active::after{opacity:1}
 html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
-  -webkit-backdrop-filter:url(#lg-refract) saturate(160%); backdrop-filter:url(#lg-refract) saturate(160%);}
-.lb-nav.lg-clear:active{transform:translateY(-50%) scale(.92)}
+  -webkit-backdrop-filter:url(#lg-refract) saturate(170%); backdrop-filter:url(#lg-refract) saturate(170%);}
+.lb-nav.lg-clear{transform:translateY(-50%)}
+.lb-nav.lg-clear:active{transform:translateY(-50%) scale(1.04)}
 .lb-count.lg-clear{border-radius:999px; padding:2px 12px}
 @media (prefers-reduced-transparency: reduce){
   .lg, .tabs, .tabs-more, #auth-gate .login-card, #auth-gate .ob-card{
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
     background:#ffffff !important;
     box-shadow:0 6px 20px rgba(30,58,95,.16), inset 0 0 0 1px rgba(142,175,224,.45) !important;}
-  .lg::before, .tabs::before, .tabs-more::before, .lg-clear::before{display:none !important}
+  .lg::before, .tabs::before, .tabs-more::before, .lg-clear::before, .tabs-wrap::before{display:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+  .tab-glass-pill{background:linear-gradient(180deg,#E9F1FD 0%,#DCE8FA 52%,#C7DAF6 100%) !important}
+  .tab-glass-pill::after{display:none !important}
   .lg-clear{-webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:rgba(15,23,42,.90) !important}
 }
+@media (prefers-reduced-motion: reduce){
+  .tab-glass-pill{transition:none !important}
+  .tab:active{transform:none}
+  .lg-clear:active{transform:none}
+  .lb-nav.lg-clear:active{transform:translateY(-50%)}
+}
+
 </style>
 <link rel="stylesheet" href="family.css">
 <link rel="stylesheet" href="family-integration.css">
@@ -874,6 +924,7 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
 
 <div class="tabs-wrap">
   <nav class="tabs" role="tablist" aria-label="여행 정보">
+    <span class="tab-glass-pill" aria-hidden="true"></span>
     <button class="tab" role="tab" data-tab="japanese" aria-selected="false">일본어 공부</button>
     <button class="tab tab-family" role="tab" id="tabFamily" data-tab="family" aria-selected="false">가족</button>
     <button class="tab" role="tab" data-tab="itinerary" aria-selected="true">일차별 일정표</button>
@@ -2251,23 +2302,78 @@ function syncMoreTab(name){
   let cur = '';
   if(on){ const it = document.querySelector('#tabMoreMenu button[data-tab="' + name + '"] .more-label'); if(it) cur = it.textContent.trim(); }
   btn.setAttribute('aria-label', on && cur ? '더보기 메뉴 · 현재 ' + cur : '더보기 메뉴');
+  syncTabPill(true);
 }
+/* v12: 더보기 팝오버 materialize — 더보기 버튼 자리(오른쪽 위)에서 물방울처럼 scale(.86)+blur 로
+   부풀어 오르고, 닫을 때는 반대로 오므라들며 사라진다(숨김은 전환이 끝난 뒤). */
+let moreCloseT = 0;
 function moreMenu(open){
   const btn = document.getElementById('tabMore');
   const menu = document.getElementById('tabMoreMenu');
   if(!btn || !menu) return;
-  menu.hidden = !open;
+  clearTimeout(moreCloseT); moreCloseT = 0;
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   const wrap = document.querySelector('.tabs-wrap');
   if(wrap && wrap.classList) wrap.classList.toggle('more-open', !!open);
+  if(open){
+    menu.hidden = false;
+    menu.classList.remove('open');
+    void menu.offsetWidth;   /* 닫힌 물방울 상태에서 materialize 전환이 시작되도록 reflow */
+    menu.classList.add('open');
+  } else if(!menu.hidden){
+    menu.classList.remove('open');
+    if(REDUCE){ menu.hidden = true; }
+    else { moreCloseT = setTimeout(() => { menu.hidden = true; moreCloseT = 0; }, 200); }
+  }
+  syncTabPill(true);
 }
-/* v11: Liquid Glass — 포인터를 따라 미끄러지는 스페큘러(--lg-x / --lg-y)와 젤리 프레스 */
+/* v12: 공유 모핑 알약(.tab-glass-pill) — glassEffectID + GlassEffectContainer 의 HTML/CSS 판.
+   활성 탭(또는 더보기 활성/열림)의 자리로 하나의 유리 알약이 스프링으로 미끄러지며
+   위치와 폭을 바꾼다. 옮겨 갈 때는 진행 방향으로 살짝 늘어나고(stretch) 스페큘러가 스친다(sheen). */
+let pillPrev = null, pillPrevX = null, pillHoldT = 0, pillSheenT = 0;
+function tabPillTarget(){
+  const more = document.getElementById('tabMore');
+  if(more && (more.classList.contains('active') || more.getAttribute('aria-expanded') === 'true')) return more;
+  const sel = document.querySelector('.tabs > .tab[aria-selected="true"]');
+  return sel || more;
+}
+function syncTabPill(animate){
+  const tabs = document.querySelector('.tabs');
+  const pill = tabs ? tabs.querySelector('.tab-glass-pill') : null;
+  if(!tabs || !pill) return;
+  const btn = tabPillTarget();
+  if(!btn || !btn.getBoundingClientRect) return;
+  const tr = tabs.getBoundingClientRect();
+  const br = btn.getBoundingClientRect();
+  if(!tr.width || !br.width) return;
+  const x = br.left - tr.left - tabs.clientLeft;
+  const w = br.width;
+  const id = btn.id || btn.getAttribute('data-tab') || '';
+  const changed = pillPrev !== null && pillPrev !== id;
+  if(!animate) pill.classList.add('no-anim');
+  pill.style.setProperty('--pill-x', x.toFixed(2) + 'px');
+  pill.style.width = w.toFixed(2) + 'px';
+  pill.classList.add('ready');
+  if(!animate){ void pill.offsetWidth; pill.classList.remove('no-anim'); }
+  if(changed && !REDUCE){
+    const dirRight = pillPrevX !== null && x > pillPrevX;
+    pill.classList.remove('stretch', 'stretch-r', 'stretch-l');
+    void pill.offsetWidth;
+    pill.classList.add(dirRight ? 'stretch-r' : 'stretch-l');
+    clearTimeout(pillHoldT);
+    pillHoldT = setTimeout(() => pill.classList.remove('stretch', 'stretch-r', 'stretch-l'), 220);
+    pill.classList.remove('sheen'); void pill.offsetWidth; pill.classList.add('sheen');
+    clearTimeout(pillSheenT);
+    pillSheenT = setTimeout(() => pill.classList.remove('sheen'), 700);
+  }
+  pillPrev = id; pillPrevX = x;
+}
+/* v12: Liquid Glass .interactive() — 포인터를 따라 미끄러지는 스페큘러(--lg-x / --lg-y)와
+   젤리 프레스. 유리 표면(.tabs · .tabs-more · .lg · .lg-clear)과 그 안의 조작 컨트롤
+   (.tab · .more-item · .lg-clear · 로그인 기본 버튼) 각각에 포인터 좌표를 심는다. */
 function bindLiquidGlass(){
-  const pick = e => {
-    const t = e && e.target;
-    if(!t || !t.closest) return null;
-    return t.closest('.lg, .lg-clear, .tabs, .tabs-more');
-  };
+  const SURFACE = '.tabs, .tabs-more, .lg, .lg-clear';
+  const CONTROL = '.tab, .more-item, .lg-clear, #fb-login-submit';
   const place = (el, e) => {
     const r = el.getBoundingClientRect();
     if(!r.width || !r.height) return;
@@ -2276,15 +2382,33 @@ function bindLiquidGlass(){
     el.style.setProperty('--lg-x', x.toFixed(1) + '%');
     el.style.setProperty('--lg-y', y.toFixed(1) + '%');
   };
-  let raf = 0, lastEl = null, lastEv = null;
+  const targets = e => {
+    const t = e && e.target;
+    if(!t || !t.closest) return [];
+    const out = [];
+    const c = t.closest(CONTROL);
+    const s = t.closest(SURFACE);
+    if(c) out.push(c);
+    if(s && s !== c) out.push(s);
+    return out;
+  };
+  let raf = 0, lastEv = null;
   document.addEventListener('pointermove', e => {
-    const el = pick(e);
-    if(!el) return;
-    lastEl = el; lastEv = e;
+    if(!targets(e).length) return;
+    lastEv = e;
     if(raf) return;
-    raf = RAF(() => { raf = 0; if(lastEl && lastEv) place(lastEl, lastEv); });
+    raf = RAF(() => { raf = 0; if(lastEv) targets(lastEv).forEach(el => place(el, lastEv)); });
   }, {passive:true});
-  document.addEventListener('pointerdown', e => { const el = pick(e); if(el) place(el, e); }, {passive:true});
+  document.addEventListener('pointerdown', e => {
+    targets(e).forEach(el => place(el, e));
+    /* 알약 젤 스트레치 — 탭을 누르는 순간 알약이 살짝 늘었다 돌아온다 */
+    const tb = e.target && e.target.closest && e.target.closest('.tabs > .tab');
+    const pill = document.querySelector('.tab-glass-pill');
+    if(!tb || !pill || REDUCE) return;
+    pill.classList.add('stretch');
+    clearTimeout(pillHoldT);
+    pillHoldT = setTimeout(() => pill.classList.remove('stretch'), 260);
+  }, {passive:true});
 }
 
 function layoutVars(){
@@ -2372,6 +2496,7 @@ function initTracks(){
 }
 function onResize(){
   layoutVars();
+  if(typeof syncTabPill === 'function') syncTabPill(false);
   const root = document.documentElement;
   if(root && root.getAttribute && root.getAttribute('data-tab') === 'itinerary' && root.getAttribute('data-screen') === 'day'){
     goDay(curDay, false);
@@ -3942,6 +4067,8 @@ function initJapanese(){
   initTracks();
   bindSlideSwipe();
   bindLiquidGlass();
+  syncTabPill(false);
+  try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncTabPill(false)); }catch(e){}
   /* SVG 굴절 렌즈(#lg-refract)는 url() backdrop-filter 를 지원하는 Chromium 계열(데스크톱·안드로이드)에서만 켠다.
      iOS Safari·iOS Chrome(WebKit)은 깨끗한 blur+saturate 유리만 써서 아티팩트가 없다. */
   try{
