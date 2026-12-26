@@ -3733,8 +3733,7 @@
         el('a', { class: 'account-legal-link', id: 'fb-acc-privacy', href: './privacy.html', target: '_blank', rel: 'noopener', text: '개인정보 처리방침 ↗' }),
         el('a', { class: 'account-legal-link', id: 'fb-acc-terms', href: './terms.html', target: '_blank', rel: 'noopener', text: '서비스 이용약관 ↗' })
       ),
-      el('p', { class: 'account-legal-note', text: '계정·데이터 삭제(탈퇴)나 가족 공간 나가기를 원하시면 아래 이메일로 요청해 주세요. 본인 확인 후 지체 없이 처리해 드려요.' }),
-      el('a', { class: 'account-legal-mail', id: 'fb-acc-mail', href: 'mailto:mailgirl83@gmail.com?subject=' + encodeURIComponent('가족 보드 계정·데이터 삭제 요청'), text: 'mailgirl83@gmail.com' })
+      el('p', { class: 'account-legal-note', id: 'fb-acc-contact', text: '계정·데이터 삭제(탈퇴)나 가족 공간 나가기를 원하시면 가족 공간의 관리자(admin)에게 직접 요청해 주세요. 본인 확인 후 지체 없이 처리해 드려요.' })
     ));
     content.push(el('button', { class: 'btn btn-ghost btn-block btn-logout', id: 'fb-acc-logout', type: 'button', onclick: () => { closeSheet(); onSignOut(); } }, icon('logout', 18), '로그아웃'));
     openSheet({ title: '내 계정', subtitle: '프로필과 가족 공간, 로그인 설정을 관리해요.', content });

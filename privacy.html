@@ -122,7 +122,6 @@ td b{color:var(--ink)}
     <div class="meta">
       <span>시행일 2026년 12월 26일</span>
       <span>버전 1.0</span>
-      <span>문의 mailgirl83@gmail.com</span>
     </div>
   </header>
 
@@ -327,7 +326,7 @@ td b{color:var(--ink)}
     <div class="note">
       <b>국외 이전에 대한 동의와 거부권</b> — 이용자는 국외 이전을 거부할 권리가 있습니다. 다만 Supabase(영국 리전)는 계정·가족 보드의 저장소이므로, 국외 이전에 동의하지 않으면 회원가입과 가족 보드 이용이 어렵습니다. Google OAuth·일본어 번역·후리가나 조회는 해당 기능을 이용할 때만 전송됩니다.
     </div>
-    <p class="small">※ 외부 지도·쇼핑 링크(Google 지도 등)는 이용자가 링크를 눌러 이동할 때에만 해당 사이트로 요청이 전송되며, 서비스 화면이 자동으로 정보를 보내지 않습니다. 국외 이전에 관한 문의·철회는 <a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a>으로 할 수 있습니다.</p>
+    <p class="small">※ 외부 지도·쇼핑 링크(Google 지도 등)는 이용자가 링크를 눌러 이동할 때에만 해당 사이트로 요청이 전송되며, 서비스 화면이 자동으로 정보를 보내지 않습니다. 국외 이전에 관한 문의·철회는 가족 공간의 관리자(admin)에게 요청할 수 있습니다.</p>
     <a class="top-link" href="#sec-top">↑ 목차로</a>
   </section>
 
@@ -361,7 +360,7 @@ td b{color:var(--ink)}
       <li>로그인 세션은 자동 로그인이 켜져 있으면 브라우저에 남고, 꺼져 있으면 탭을 닫거나 로그아웃할 때 삭제됩니다.</li>
     </ul>
     <h3>5. 삭제(탈퇴·가족 나가기) 요청 시</h3>
-    <p>이용자가 <a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a>으로 계정 삭제·가족 나가기·데이터 삭제를 요청하면, 본인 확인 후 <b>지체 없이</b> 해당 계정과 가족 보드 데이터(프로필·게시물·첨부파일·초대·참여 요청 기록)를 파기합니다. 다른 가족 구성원과 함께 쓰는 가족 공간에서는 요청한 이용자의 프로필과 그 이용자가 올린 글·파일을 파기하며, 가족 공간 자체의 삭제나 다른 구성원의 데이터는 가족 관리자와 협의해 처리합니다.</p>
+    <p>이용자가 가족 공간의 관리자(admin)에게 계정 삭제·가족 나가기·데이터 삭제를 요청하면, 본인 확인 후 <b>지체 없이</b> 해당 계정과 가족 보드 데이터(프로필·게시물·첨부파일·초대·참여 요청 기록)를 파기합니다. 다른 가족 구성원과 함께 쓰는 가족 공간에서는 요청한 이용자의 프로필과 그 이용자가 올린 글·파일을 파기하며, 가족 공간 자체의 삭제나 다른 구성원의 데이터는 가족 관리자와 협의해 처리합니다.</p>
     <div class="note"><b>백업 안내</b> — 이 서비스는 장기 보관·백업 서비스가 아닙니다. 중요한 사진과 파일은 이용자가 직접 기기에 내려받아 보관해 주세요.</div>
     <a class="top-link" href="#sec-top">↑ 목차로</a>
   </section>
@@ -439,7 +438,7 @@ td b{color:var(--ink)}
     <ul>
       <li><b>자동 삭제</b>: 만료된 비고정 글은 앱이 가족 보드 데이터를 불러올 때 데이터베이스에서 삭제하고, 연결된 첨부파일을 비공개 스토리지에서 함께 삭제합니다.</li>
       <li><b>직접 삭제</b>: 글·폴더·첨부파일 삭제는 확인 창에서 이용자가 확인한 뒤 즉시 처리됩니다.</li>
-      <li><b>요청에 의한 삭제</b>: <a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a>으로 요청을 받으면 본인 확인 후 지체 없이 처리하고 결과를 회신합니다.</li>
+      <li><b>요청에 의한 삭제</b>: 가족 공간의 관리자(admin)가 요청을 받으면 본인 확인 후 지체 없이 처리하고 결과를 회신합니다.</li>
     </ul>
     <h3>3. 파기 방법</h3>
     <ul>
@@ -483,7 +482,7 @@ td b{color:var(--ink)}
           <tr><td><code>localStorage</code> 또는 <code>sessionStorage</code></td><td><code>sb-…-auth-token</code> (Supabase 로그인 세션)</td><td>로그인 상태 유지</td><td>자동 로그인 ON → <code>localStorage</code>에 보관. OFF → <code>sessionStorage</code>에만 보관(로그아웃·탭 닫기 시 삭제)</td></tr>
           <tr><td><code>sessionStorage</code></td><td><code>trip2027:tab</code>, <code>trip2027:day</code>, <code>trip2027:slide:N</code></td><td>마지막으로 보던 탭·일정 위치 기억</td><td>탭을 닫으면 삭제</td></tr>
           <tr><td><code>localStorage</code></td><td><code>trip2027:visit:…</code>, <code>trip2027:jp:…</code></td><td>여행 체크리스트·일본어 학습 진행 상태 저장</td><td>이용자가 브라우저 데이터를 지울 때까지</td></tr>
-          <tr><td>Cache Storage<br>(Service Worker)</td><td><code>fukuoka-trip-2027-v5-shell</code>, <code>-images</code>, <code>-audio</code>, <code>-fonts</code></td><td>오프라인에서도 앱 화면·지도 사진·일본어 듣기 오디오·글꼴이 열리도록 캐시</td><td>브라우저 캐시 삭제 시까지. 새 버전이 설치되면 이전 버전 캐시는 자동 삭제</td></tr>
+          <tr><td>Cache Storage<br>(Service Worker)</td><td><code>fukuoka-trip-2027-v6-shell</code>, <code>-images</code>, <code>-audio</code>, <code>-fonts</code></td><td>오프라인에서도 앱 화면·지도 사진·일본어 듣기 오디오·글꼴이 열리도록 캐시</td><td>브라우저 캐시 삭제 시까지. 새 버전이 설치되면 이전 버전 캐시는 자동 삭제</td></tr>
           <tr><td>IndexedDB</td><td><code>family-board-blobs-v2</code></td><td>체험(데모) 모드에서만 파일 내용을 브라우저에 임시 저장. 실제 서비스 모드에서는 사용하지 않음</td><td>체험 모드 데이터를 지우면 삭제</td></tr>
         </tbody>
       </table>
@@ -509,10 +508,10 @@ td b{color:var(--ink)}
       <li><b>동의 철회·로그인 해제</b>: 자동 로그인을 끄거나 로그아웃할 수 있습니다.</li>
       <li><b>초대 관리</b>: 관리자는 초대를 취소할 수 있습니다.</li>
     </ul>
-    <h3>2. 운영자에게 요청하는 것</h3>
+    <h3>2. 관리자에게 요청하는 것</h3>
     <ul>
-      <li><b>계정 삭제(탈퇴), 가족 공간 나가기, 데이터 삭제·처리 정지, 열람·정정 요청</b>은 <a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a>으로 보내 주세요.</li>
-      <li>요청 시 가입에 사용한 이메일 주소와 요청 내용을 적어 주시면 확인이 빠릅니다.</li>
+      <li><b>계정 삭제(탈퇴), 가족 공간 나가기, 데이터 삭제·처리 정지, 열람·정정 요청</b>은 가족 공간의 관리자(admin)에게 직접 요청해 주세요.</li>
+      <li>요청 시 가입에 사용한 이메일 주소와 요청 내용을 함께 알려 주시면 확인이 빠릅니다.</li>
       <li>본인 또는 정당한 대리인인지 확인하는 절차를 거칠 수 있으며, 확인 후 지체 없이 처리하고 결과를 회신합니다.</li>
       <li>가족 공간에서 나가기는 가족 관리자에게 요청하거나 운영자에게 요청할 수 있습니다. 관리자가 구성원을 내보내면 그 계정은 더 이상 해당 가족 공간에 접근할 수 없습니다.</li>
     </ul>
@@ -526,7 +525,7 @@ td b{color:var(--ink)}
     <ul>
       <li>서비스는 가족 단위로 이용할 수 있으며 별도의 연령 확인 절차를 두고 있지 않습니다. 그러나 <b>만 14세 미만 아동</b>이 회원가입을 하려면 「개인정보 보호법」 제22조의2에 따라 <b>법정대리인의 동의</b>가 필요합니다.</li>
       <li>만 14세 미만 아동은 부모 등 법정대리인과 함께 있거나 법정대리인이 동의한 경우에만 회원가입과 가족 보드 이용을 해 주세요.</li>
-      <li>법정대리인은 아동의 개인정보 열람·삭제·처리 정지를 요청할 수 있으며, 아동의 계정으로 가입된 사실을 확인한 경우 <a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a>으로 요청해 주시면 본인 확인 후 지체 없이 확인·조치합니다.</li>
+      <li>법정대리인은 아동의 개인정보 열람·삭제·처리 정지를 요청할 수 있으며, 아동의 계정으로 가입된 사실을 확인한 경우 가족 공간의 관리자(admin)에게 요청해 주시면 본인 확인 후 지체 없이 확인·조치합니다.</li>
       <li>만 14세 미만 아동의 개인정보가 법정대리인의 동의 없이 수집된 사실이 확인되면 운영자는 해당 정보를 지체 없이 파기합니다.</li>
       <li>청소년 이용자는 주민등록번호·비밀번호·연락처·주소 등 민감한 개인정보가 담긴 사진이나 파일을 게시하지 않도록 주의해 주세요. 가족 공간 안에서도 다른 사람의 개인정보를 동의 없이 올리면 안 됩니다.</li>
       <li>서비스는 광고·결제·유료 구독·확률형 아이템 기능을 제공하지 않습니다.</li>
@@ -541,8 +540,8 @@ td b{color:var(--ink)}
       <table style="min-width:420px">
         <tbody>
           <tr><th>개인정보 보호책임자</th><td>운영자(개인 개발자)</td></tr>
-          <tr><th>문의·요청 이메일</th><td><a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a></td></tr>
-          <tr><th>처리 절차</th><td>메일 접수 → 본인 확인 → 처리 및 결과 회신</td></tr>
+          <tr><th>문의·요청 창구</th><td>가족 공간의 관리자(admin)에게 직접 요청</td></tr>
+          <tr><th>처리 절차</th><td>요청 접수 → 본인 확인 → 처리 및 결과 회신</td></tr>
           <tr><th>접수 가능 내용</th><td>개인정보 열람·정정·삭제·처리 정지, 동의 철회, 회원 탈퇴(계정·데이터 삭제), 가족 나가기, 초대·권한 관련 문의</td></tr>
         </tbody>
       </table>
@@ -564,7 +563,7 @@ td b{color:var(--ink)}
       <li>이 방침은 <b>2026년 12월 26일</b>부터 시행합니다(최초 제정, 버전 1.0).</li>
       <li>내용을 추가·삭제·변경할 때는 변경 사유와 변경 내용을 미리 이 페이지에 공지하고, 중요한 변경(수집 항목·국외 이전·보유 기간 등)은 시행일 최소 7일 전에 앱 로그인 화면 등에 안내합니다. 다만 법령 개정 등 부득이한 경우에는 지체 없이 공지합니다.</li>
       <li>변경된 방침에 동의하지 않는 경우 서비스 이용을 중단하고 탈퇴를 요청할 수 있습니다. 변경 시행일 이후에도 서비스를 계속 이용하면 변경된 방침에 동의한 것으로 봅니다.</li>
-      <li>이전 버전의 방침이 필요한 경우 <a href="mailto:mailgirl83@gmail.com">mailgirl83@gmail.com</a>으로 요청할 수 있습니다.</li>
+      <li>이전 버전의 방침이 필요한 경우 가족 공간의 관리자(admin)에게 요청할 수 있습니다.</li>
     </ul>
     <a class="top-link" href="#sec-top">↑ 목차로</a>
   </section>
@@ -576,7 +575,6 @@ td b{color:var(--ink)}
     <nav aria-label="문서 이동">
       <a href="./">← 여행 앱으로</a>
       <a href="./terms.html">서비스 이용약관 →</a>
-      <a href="mailto:mailgirl83@gmail.com">문의하기</a>
     </nav>
   </footer>
 </div>
