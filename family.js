@@ -287,13 +287,13 @@
     return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
 
-  // 가족 색 위에 올릴 글자색을 자동 선택 (WCAG 상대휘도 기준 — 밝은 색 위엔 바다 남색 #03045e, 어두운 색 위엔 흰색)
+  // 가족 색 위에 올릴 글자색을 자동 선택 (WCAG 상대휘도 기준 — 밝은 색 위엔 깊은 슬레이트 #0F172A, 어두운 색 위엔 흰색)
   function contrastInk(hex) {
     const rgb = hexToRgb(hex);
     if (!rgb) return '#ffffff';
     const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     const lum = 0.2126 * lin(rgb.r) + 0.7152 * lin(rgb.g) + 0.0722 * lin(rgb.b);
-    return lum > 0.36 ? '#03045e' : '#ffffff';
+    return lum > 0.36 ? '#0F172A' : '#ffffff';
   }
 
   function initialOf(name) {
@@ -2031,7 +2031,7 @@
       el('p', { class: 'login-tagline', text: '여행 일정·일본어·가족 사진·파일 공간' })
     );
 
-    const card = el('div', { class: 'login-card' });
+    const card = el('div', { class: 'login-card lg' });
 
     // Google 로그인 (체험 모드에서도 눌러 보면 안내가 나옵니다)
     const googleBtn = el('button', { class: 'btn btn-google btn-block', id: 'fb-google', type: 'button', onclick: onGoogleClick },
@@ -2129,7 +2129,7 @@
       onBack: () => { app.view = 'login'; app.suError = null; app.suInfo = null; app.authError = null; app.authErrorDetail = null; app.authInfo = null; render(); },
     }));
 
-    const card = el('div', { class: 'login-card' });
+    const card = el('div', { class: 'login-card lg' });
     card.appendChild(consentBlock(app.suConsent, {
       id: 'fb-su-consent', error: app.suConsentError,
       onChange: () => {
@@ -2231,7 +2231,7 @@
       oninput: (e) => { app.onName = e.target.value; refreshPreview(); },
     });
 
-    const profileCard = el('section', { class: 'ob-card' },
+    const profileCard = el('section', { class: 'ob-card lg' },
       el('div', { class: 'ob-card-head' },
         previewSlot,
         el('div', { class: 'ob-card-headtext' },
@@ -2245,7 +2245,7 @@
     );
     refreshPreview();
 
-    const famCard = el('section', { class: 'ob-card' });
+    const famCard = el('section', { class: 'ob-card lg' });
     famCard.appendChild(el('h2', { class: 'sheet-h3', text: '가족 공간' }));
 
     const createTab = el('button', { class: 'ob-tab', id: 'fb-on-tab-create', type: 'button', role: 'tab' },
@@ -3257,9 +3257,9 @@
     const author = memberById(post.author_id);
 
     const nameEl = el('span', { class: 'lb-name' });
-    const countEl = multi ? el('span', { class: 'lb-count', id: 'fb-lb-count', 'aria-live': 'polite' }) : null;
+    const countEl = multi ? el('span', { class: 'lb-count lg-clear', id: 'fb-lb-count', 'aria-live': 'polite' }) : null;
     const saveSlot = el('span', { class: 'lb-save' });
-    const closeBtn = el('button', { class: 'lb-btn', type: 'button', 'aria-label': '닫기', onclick: closeLightbox }, icon('x', 19));
+    const closeBtn = el('button', { class: 'lb-btn lg-clear', type: 'button', 'aria-label': '닫기', onclick: closeLightbox }, icon('x', 19));
 
     const track = el('div', { class: 'lb-track' });
     const slides = items.map((it) => el('div', { class: 'lb-slide' },
@@ -3271,8 +3271,8 @@
 
     const stage = el('div', { class: 'lb-stage' + (multi ? ' multi' : '') }, track);
     if (multi) {
-      stage.appendChild(el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': '이전 사진', onclick: (e) => { e.stopPropagation(); lbGo(-1); } }, icon('chevronLeft', 22)));
-      stage.appendChild(el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': '다음 사진', onclick: (e) => { e.stopPropagation(); lbGo(1); } }, icon('chevronRight', 22)));
+      stage.appendChild(el('button', { class: 'lb-nav lb-prev lg-clear', type: 'button', 'aria-label': '이전 사진', onclick: (e) => { e.stopPropagation(); lbGo(-1); } }, icon('chevronLeft', 22)));
+      stage.appendChild(el('button', { class: 'lb-nav lb-next lg-clear', type: 'button', 'aria-label': '다음 사진', onclick: (e) => { e.stopPropagation(); lbGo(1); } }, icon('chevronRight', 22)));
     }
 
     const dots = multi ? el('div', { class: 'lb-dots', role: 'group', 'aria-label': '사진 선택' }) : null;
@@ -3337,7 +3337,7 @@
     }
     if (st.metaEl) st.metaEl.textContent = fmtSize(it.file_size) + (it.kind === 'video' ? ' · 동영상' : '');
     st.saveSlot.replaceChildren(it._url
-      ? el('a', { class: 'lb-btn', href: it._url, download: app.mode === 'demo' ? it.file_name : null, target: '_blank', rel: 'noopener' }, icon('download', 17), '저장')
+      ? el('a', { class: 'lb-btn lg-clear', href: it._url, download: app.mode === 'demo' ? it.file_name : null, target: '_blank', rel: 'noopener' }, icon('download', 17), '저장')
       : el('span'));
     st.slides.forEach((sl, k) => {
       const v = sl.querySelector('video');

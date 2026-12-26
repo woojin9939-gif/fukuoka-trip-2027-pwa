@@ -5,45 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>개인정보 처리방침 · 후쿠오카·유후인 가족여행 2027</title>
 <meta name="description" content="후쿠오카·유후인 가족여행 2027 웹앱 및 가족 보드의 개인정보 처리방침">
-<meta name="theme-color" content="#0077b6">
+<meta name="theme-color" content="#DCE8FA">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* 🌊 바다 톤 (v8) — 배경 #ade8f4 · 포인트 #0077b6 / #023e8a / #03045e */
-  --paper:#ade8f4; --card:#ffffff; --fill:#eef9fd;
-  --ink:#03045e; --quiet:#023e8a; --line:rgba(0,119,182,.24);
-  --sea:#0077b6; --sea-deep:#023e8a; --sea-soft:#d5f2f9;
-  --coral:#0077b6; --coral-ink:#023e8a; --coral-soft:#d5f2f9;
+  /* 🧊 아이스블루 톤 (v11) — 배경 #DCE8FA · 소프트 표면 #B8D0F2 · 포인트 #8EAFE0 */
+  --paper:#DCE8FA; --card:#FFFFFF; --fill:#B8D0F2;
+  --ink:#0F172A; --quiet:#334155; --line:rgba(142,175,224,.55);
+  --sea:#8EAFE0; --sea-deep:#1E3A5F; --sea-soft:#B8D0F2;
+  --coral:#8EAFE0; --coral-ink:#1E3A5F; --coral-soft:#B8D0F2;
   --sun-soft:#fdf0d5; --ok:#0b6e5b; --red:#b3261e;
   --r-l:22px; --r-m:16px; --r-s:12px;
-  --shadow:0 14px 36px rgba(2,62,138,.16);
-  --shadow-s:0 4px 14px rgba(2,62,138,.10);
+  --shadow:0 14px 36px rgba(30,58,95,.16);
+  --shadow-s:0 4px 14px rgba(30,58,95,.10);
   --font-body:Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", sans-serif;
   --font-brush:"Nanum Brush Script", "Nanum Pen Script", var(--font-body);
   --font-pen:"Nanum Pen Script", "Nanum Pen", var(--font-body);
 }
-/* 밤바다 (다크 모드) — 깊은 남색 #03045e · #023e8a 바탕에 #ade8f4 글씨 */
+/* 🧊 딥 슬레이트 블루 (다크 모드) — #162133 · #1E2D45 · #2B3F5E 바탕에 #DCE8FA / #B8D0F2 / #8EAFE0 */
 @media (prefers-color-scheme: dark){
   :root{
-    --paper:#061a4a; --card:#0b2a66; --fill:#123578;
-    --ink:#eef9fd; --quiet:#ade8f4; --line:rgba(173,232,244,.24);
-    --sea:#4fb3e3; --sea-deep:#ade8f4; --sea-soft:#123a7d;
-    --coral:#4fb3e3; --coral-ink:#ade8f4; --coral-soft:#123a7d;
+    --paper:#162133; --card:#1E2D45; --fill:#2B3F5E;
+    --ink:#EEF4FF; --quiet:#B8D0F2; --line:rgba(184,208,242,.30);
+    --sea:#8EAFE0; --sea-deep:#DCE8FA; --sea-soft:#2B3F5E;
+    --coral:#8EAFE0; --coral-ink:#DCE8FA; --coral-soft:#2B3F5E;
     --sun-soft:#33291a; --ok:#63d6b4; --red:#ff9a92;
-    --shadow:0 12px 32px rgba(0,3,40,.55);
-    --shadow-s:0 4px 14px rgba(0,3,40,.45);
+    --shadow:0 12px 32px rgba(3,8,20,.55);
+    --shadow-s:0 4px 14px rgba(3,8,20,.45);
   }
 }
 html[data-theme="dark"]{
-  --paper:#061a4a; --card:#0b2a66; --fill:#123578;
-  --ink:#eef9fd; --quiet:#ade8f4; --line:rgba(173,232,244,.24);
-  --sea:#4fb3e3; --sea-deep:#ade8f4; --sea-soft:#123a7d;
-  --coral:#4fb3e3; --coral-ink:#ade8f4; --coral-soft:#123a7d;
+  --paper:#162133; --card:#1E2D45; --fill:#2B3F5E;
+  --ink:#EEF4FF; --quiet:#B8D0F2; --line:rgba(184,208,242,.30);
+  --sea:#8EAFE0; --sea-deep:#DCE8FA; --sea-soft:#2B3F5E;
+  --coral:#8EAFE0; --coral-ink:#DCE8FA; --coral-soft:#2B3F5E;
   --sun-soft:#33291a; --ok:#63d6b4; --red:#ff9a92;
-  --shadow:0 12px 32px rgba(0,3,40,.55);
-  --shadow-s:0 4px 14px rgba(0,3,40,.45);
+  --shadow:0 12px 32px rgba(3,8,20,.55);
+  --shadow-s:0 4px 14px rgba(3,8,20,.45);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
@@ -484,7 +484,7 @@ td b{color:var(--ink)}
           <tr><td><code>localStorage</code> 또는 <code>sessionStorage</code></td><td><code>sb-…-auth-token</code> (Supabase 로그인 세션)</td><td>로그인 상태 유지</td><td>자동 로그인 ON → <code>localStorage</code>에 보관. OFF → <code>sessionStorage</code>에만 보관(로그아웃·탭 닫기 시 삭제)</td></tr>
           <tr><td><code>sessionStorage</code></td><td><code>trip2027:tab</code>, <code>trip2027:day</code>, <code>trip2027:slide:N</code></td><td>마지막으로 보던 탭·일정 위치 기억</td><td>탭을 닫으면 삭제</td></tr>
           <tr><td><code>localStorage</code></td><td><code>trip2027:visit:…</code>, <code>trip2027:jp:…</code></td><td>여행 체크리스트·일본어 학습 진행 상태 저장</td><td>이용자가 브라우저 데이터를 지울 때까지</td></tr>
-          <tr><td>Cache Storage<br>(Service Worker)</td><td><code>fukuoka-trip-2027-v10-shell</code>, <code>-images</code>, <code>-audio</code>, <code>-fonts</code></td><td>오프라인에서도 앱 화면·지도 사진·일본어 듣기 오디오·글꼴이 열리도록 캐시</td><td>브라우저 캐시 삭제 시까지. 새 버전이 설치되면 이전 버전 캐시는 자동 삭제</td></tr>
+          <tr><td>Cache Storage<br>(Service Worker)</td><td><code>fukuoka-trip-2027-v11-shell</code>, <code>-images</code>, <code>-audio</code>, <code>-fonts</code></td><td>오프라인에서도 앱 화면·지도 사진·일본어 듣기 오디오·글꼴이 열리도록 캐시</td><td>브라우저 캐시 삭제 시까지. 새 버전이 설치되면 이전 버전 캐시는 자동 삭제</td></tr>
           <tr><td>IndexedDB</td><td><code>family-board-blobs-v2</code></td><td>체험(데모) 모드에서만 파일 내용을 브라우저에 임시 저장. 실제 서비스 모드에서는 사용하지 않음</td><td>체험 모드 데이터를 지우면 삭제</td></tr>
         </tbody>
       </table>
