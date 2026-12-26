@@ -1965,8 +1965,11 @@
     const inner = el('div', { class: 'login-inner' });
 
     const hero = el('div', { class: 'login-hero' },
-      el('h1', { class: 'login-title', text: '가족 보드' }),
-      el('p', { class: 'login-tagline', text: '우리 가족만의 사진·파일 공간' })
+      el('h1', { class: 'login-title', 'aria-label': '2027 후쿠오카 가족여행' },
+        el('span', { class: 'login-title-line', text: '2027 후쿠오카' }),
+        el('span', { class: 'login-title-line', text: '가족여행' })
+      ),
+      el('p', { class: 'login-tagline', text: '여행 일정·일본어·가족 사진·파일 공간' })
     );
 
     const card = el('div', { class: 'login-card' });
@@ -2023,7 +2026,16 @@
       el('p', { class: 'login-legal-note', text: 'Google 또는 이메일로 계속 진행하면 서비스 이용약관과 개인정보 처리방침을 확인·동의하는 것으로 봅니다.' })
     );
 
-    inner.append(hero, card, legal);
+    // 화면 아래쪽을 채우는 안내 칩 + 법적 고지 (로그인 카드와 함께 화면 전체를 균형 있게 구성)
+    const footer = el('footer', { class: 'login-footer', id: 'fb-login-footer' },
+      el('div', { class: 'login-chips', 'aria-label': '서비스 안내' },
+        el('span', { class: 'login-chip', text: '2027.01.04 – 01.07' }),
+        el('span', { class: 'login-chip', text: '일정표 · 일본어 공부 · 가족 보드' })
+      ),
+      legal
+    );
+
+    inner.append(el('div', { class: 'login-main' }, hero, card), footer);
     return el('div', { class: 'login' }, inner);
   }
 

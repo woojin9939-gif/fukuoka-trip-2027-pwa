@@ -190,34 +190,49 @@ html[data-theme="dark"] .fb-scope {
 }
 .fb-scope .login {
   position: relative;
-  min-height: 100svh;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: max(20px, env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));
-  overflow: hidden;
+  padding: max(18px, env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
 }
-.fb-scope .login::before, .fb-scope .login::after {
-  content: "";
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(2px);
-  pointer-events: none;
-  z-index: 0;
+/* 앰비언트 글로우는 #auth-gate 전체 화면에 그린다 (family-integration.css) —
+   여기서는 잘리는 원이 생기지 않도록 끈다. */
+.fb-scope .login::before, .fb-scope .login::after { content: none; }
+/* 로그인 화면은 제목·카드·약관 안내를 하나의 묶음으로 화면 한가운데에 놓는다.
+   위아래 여백은 배경(글로우 포함)만 이어지도록 아무것도 붙이지 않는다. */
+.fb-scope .login-inner {
+  position: relative; z-index: 1;
+  flex: 1 0 auto;
+  width: 100%; max-width: 440px;
+  display: flex; flex-direction: column; justify-content: center;
 }
-.fb-scope .login::before { width: 300px; height: 300px; right: -110px; top: -90px; background: radial-gradient(circle at 30% 30%, var(--sun-soft), transparent 70%); }
-.fb-scope .login::after { width: 340px; height: 340px; left: -150px; bottom: -120px; background: radial-gradient(circle at 60% 40%, var(--sea-soft), transparent 72%); }
-.fb-scope .login-inner { position: relative; z-index: 1; width: 100%; max-width: 440px; }
-.fb-scope .login-hero { text-align: center; padding: 4px 0 16px; }
+.fb-scope .login-main {
+  display: flex; flex-direction: column;
+  padding-bottom: 14px;
+}
+.fb-scope .login-hero { text-align: center; padding: 6px 0 18px; }
 .fb-scope .login-title {
   font-family: var(--font-brush);
   font-weight: 400;
-  font-size: 54px;
-  line-height: 1.05;
+  font-size: clamp(42px, 12.4vw, 54px);
+  line-height: 1.04;
+  letter-spacing: .01em;
   color: var(--sea);
   margin-top: 0;
+  text-wrap: balance;
 }
-.fb-scope .login-tagline { font-size: 17.5px; color: var(--quiet); margin-top: 4px; }
+.fb-scope .login-title-line { display: block; }
+.fb-scope .login-tagline { font-size: 17.5px; color: var(--quiet); margin-top: 6px; }
+.fb-scope .login-footer { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.fb-scope .login-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.fb-scope .login-chip {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 3px 12px;
+  border-radius: 999px; background: color-mix(in srgb, var(--card) 72%, transparent);
+  border: 1px solid var(--line); color: var(--quiet);
+  font-size: 14px; font-weight: 700; line-height: 1.2; letter-spacing: .01em;
+}
 .fb-scope .login-card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -1059,7 +1074,8 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .auth-links-signup { align-items: center; padding-top: 2px; }
 .fb-scope .onboard {
   position: relative;
-  min-height: 100svh;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   padding: max(12px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
@@ -1199,11 +1215,11 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .consent-req { color: var(--coral-ink); font-weight: 800; }
 .fb-scope .consent-link { font-size: 12.5px; color: var(--sea); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; }
 .fb-scope .consent-error { font-size: 13px; font-weight: 700; color: var(--red); background: var(--coral-soft); border-radius: 10px; padding: 6px 9px; }
-.fb-scope .login-legal { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid var(--line); text-align: center; }
+.fb-scope .login-legal { margin-top: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid var(--line); text-align: center; }
 .fb-scope .login-legal-links { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; }
 .fb-scope .login-legal-links a { text-decoration: underline; text-underline-offset: 3px; }
 .fb-scope .legal-dot { color: var(--quiet); }
-.fb-scope .login-legal-note { margin-top: 4px; font-size: 12px; color: var(--quiet); line-height: 1.4; }
+.fb-scope .login-legal-note { margin-top: 4px; font-size: 12px; color: var(--quiet); line-height: 1.4; text-wrap: balance; }
 .fb-scope .ob-legal { text-align: center; font-size: 13px; color: var(--quiet); padding-top: 2px; }
 .fb-scope .ob-legal a { text-decoration: underline; text-underline-offset: 2px; }
 .fb-scope .upload-confirm { display: flex; align-items: flex-start; gap: 9px; background: var(--fill); border: 1.5px dashed color-mix(in srgb, var(--sea) 45%, var(--line)); border-radius: 14px; padding: 9px 11px; cursor: pointer; }

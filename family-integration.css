@@ -15,7 +15,13 @@ html[data-auth="locked"] body > :not(#auth-gate):not(#fb-overlays){visibility:hi
 #auth-gate{position:fixed; inset:0; z-index:60; overflow-y:auto; -webkit-overflow-scrolling:touch;
   background:var(--paper); color:var(--ink);}
 #auth-gate[hidden]{display:none !important;}
-#fb-auth-root{min-height:100%;}
+/* 앰비언트 글로우 — 로그인 화면 높이와 상관없이 뷰포트 전체에 고정되므로
+   어떤 기기 높이에서도 원이 잘리거나 아래가 빈 검은 띠로 남지 않는다. */
+#auth-gate::before{content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(210px circle at calc(100% - 20px) 0px, var(--sun-soft), transparent 100%),
+    radial-gradient(190px circle at 54px calc(100% - 84px), var(--sea-soft), transparent 100%);}
+#fb-auth-root{position:relative; z-index:1; min-height:100%;}
 #fb-overlays.fb-scope{background:none; overflow:visible;}
 
 /* 시트·라이트박스가 열려 있는 동안에는 PWA 문서 스크롤도 잠근다 */
