@@ -2,7 +2,7 @@
    앱 셸(HTML·manifest·아이콘·동선 지도 4장)을 미리 캐시하고,
    images/ 와 audio/ 는 한 번 본 항목을 런타임 캐시해 오프라인에서도 동작하게 한다.
    오디오의 Range 요청도 캐시된 MP3 를 잘라 206 으로 응답한다. */
-const VERSION = 'fukuoka-trip-2027-v9';
+const VERSION = 'fukuoka-trip-2027-v10';
 const SHELL_CACHE = VERSION + '-shell';
 const IMG_CACHE = VERSION + '-images';
 const AUDIO_CACHE = VERSION + '-audio';

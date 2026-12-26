@@ -287,12 +287,13 @@
     return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
 
-  // 가족 색 위에 올릴 글자색(흰색/짙은색)을 자동 선택
+  // 가족 색 위에 올릴 글자색을 자동 선택 (WCAG 상대휘도 기준 — 밝은 색 위엔 바다 남색 #03045e, 어두운 색 위엔 흰색)
   function contrastInk(hex) {
     const rgb = hexToRgb(hex);
-    if (!rgb) return '#FFF8EC';
-    const lum = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
-    return lum > 165 ? '#13222B' : '#FFF8EC';
+    if (!rgb) return '#ffffff';
+    const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const lum = 0.2126 * lin(rgb.r) + 0.7152 * lin(rgb.g) + 0.0722 * lin(rgb.b);
+    return lum > 0.36 ? '#03045e' : '#ffffff';
   }
 
   function initialOf(name) {
@@ -1993,10 +1994,14 @@
     // 앱이 이미 보드면 스크롤 유지, 로그인에서 넘어올 때는 맨 위로
     const wasBoard = root.dataset.view === 'board';
     const scrollY = window.scrollY;
+    const panelEl = document.getElementById('family-panel');
+    const inPanel = !!(panelEl && !panelEl.hidden);   /* 가족 탭 패널(자체 스크롤 레이어)이 보일 때는 문서 스크롤을 건드리지 않는다 */
     root.replaceChildren(boardView());
     root.dataset.view = 'board';
-    if (wasBoard) window.scrollTo(0, scrollY);
-    else window.scrollTo(0, 0);
+    if (!inPanel) {
+      if (wasBoard) window.scrollTo(0, scrollY);
+      else window.scrollTo(0, 0);
+    }
     notifyAuth(true);
   }
 
@@ -2715,10 +2720,31 @@
     });
   }
 
+  /* 가족 탭의 패널(#family-panel)은 자체 스크롤 레이어(position:fixed)다 — 문서 맨 위(=표지)가 아니라
+     패널의 맨 위로 올려야 한다. (패널이 없는 단독 미리보기에서는 window.scrollTo(0, 0)) */
+  function scrollFamilyTop() {
+    const panel = document.getElementById('family-panel');
+    if (panel) { try { panel.scrollTop = 0; } catch (e) { /* 무시 */ } return; }
+    try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ }
+  }
+
+  let navClickGuardUntil = 0;
+
   function navigateFolder(id) {
     app.folderId = id || null;
     render();
-    window.scrollTo(0, 0);
+    scrollFamilyTop();
+    /* 폴더를 여는 탭이 연달아(더블탭 등으로) 들어와 새 화면의 엉뚱한 버튼을 누르지 않도록 잠깐 클릭을 막는다 */
+    navClickGuardUntil = Date.now() + 380;
+  }
+
+  function bindNavClickGuard() {
+    document.addEventListener('click', (e) => {
+      if (Date.now() >= navClickGuardUntil) return;
+      if (!e.target || !e.target.closest || !e.target.closest('#family-panel')) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
   }
 
   function boardView() {
@@ -2730,10 +2756,87 @@
     const feed = el('div', { class: 'feed', id: 'fb-feed' });
     fillFeed(feed);
     wrap.appendChild(feed);
-    wrap.appendChild(el('button', {
-      class: 'fab', type: 'button', 'aria-label': '새 글 쓰기', onclick: () => openComposer({}),
-    }, icon('plus', 20), '글쓰기'));
+    /* v10: 떠 있는 +글쓰기 버튼은 없다 — 대신 빈 곳을 두 번 누르면 글쓰기 시트가 열린다(하단 힌트). */
     return wrap;
+  }
+
+  /* 빈 곳 두 번 누르기 안내 (한 줄 힌트) */
+  function tapHint() {
+    return el('p', { class: 'tap-hint', id: 'fb-tap-hint', role: 'note' },
+      icon('plus', 14),
+      el('span', { text: '빈 곳을 두 번 눌러 새 글 쓰기' })
+    );
+  }
+
+  /* ── 빈 곳 두 번 눌러 새 글 쓰기 (v10) ────────────────────────────────
+     떠 있는 +글쓰기 버튼을 없애고, 가족 보드의 빈 곳을 두 번 누르면 글쓰기 시트를 연다.
+     버튼·링킬·입력칸·글/폴더 카드·칩·시트·라이트박스·헤더/탭바 위에서는 동작하지 않는다.
+     데스크톱은 dblclick, iOS·모바일은 320ms 안 25px 안의 두 번 탭(touchend). ── */
+  const DBL_BLOCKED = 'button, a, input, textarea, select, label, [role="button"], .post, .post-card, .folder, .folder-card, .chip, .seg, .searchbox, .searchrow, .crumbs, .att-thumb, .att-grid, .att-video, .att-file, .empty-actions, .empty .btn, .sheet, .sheet-panel, .sheet-backdrop, #fb-sheet-root, #fb-lightbox, .fab, .fb-fab, .me-pill, .app-head, .tabs-wrap, .tabs, .folder-add, img, video, audio';
+
+  function composeTargetBlocked(target) {
+    if (!target || !target.closest) return true;
+    return !!target.closest(DBL_BLOCKED);
+  }
+  function composeAllowed(target) {
+    if (!app.me) return false;
+    if (Date.now() < navClickGuardUntil) return false;     /* 폴더를 연 직후 연속 탭은 무시 */
+    const panel = document.getElementById('family-panel');
+    if (!panel || panel.hidden) return false;          /* 통합 PWA: ‘가족’ 탭이 보일 때만 */
+    if (!target || !target.closest || !target.closest('#family-panel')) return false;
+    const sheetRoot = document.getElementById('fb-sheet-root');
+    if (sheetRoot && sheetRoot.children.length) return false;
+    const lb = document.getElementById('fb-lightbox');
+    if (lb && !lb.hidden) return false;
+    return !composeTargetBlocked(target);
+  }
+  let lastComposeAt = 0;
+  function composeFromDoubleTap(target) {
+    const now = Date.now();
+    if (now - lastComposeAt < 450) return;              /* dblclick + 두 번 탭 중복 방지 */
+    lastComposeAt = now;
+    openComposer({});
+  }
+  let dblTapStart = null, dblLastTap = null;
+  function bindDoubleTapCompose() {
+    if (typeof document === 'undefined' || !document.addEventListener) return;
+    /* 데스크톱: 더블클릭 */
+    document.addEventListener('dblclick', (e) => {
+      if (!composeAllowed(e.target)) return;
+      composeFromDoubleTap(e.target);
+    });
+    /* iOS·모바일: 두 번 탭 */
+    document.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) { dblTapStart = null; return; }
+      const t = e.touches[0];
+      dblTapStart = { x: t.clientX, y: t.clientY, at: Date.now(), target: e.target };
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!dblTapStart) return;
+      const t = e.touches && e.touches[0];
+      if (!t) { dblTapStart = null; return; }
+      if (Math.abs(t.clientX - dblTapStart.x) > 12 || Math.abs(t.clientY - dblTapStart.y) > 12) dblTapStart = null;
+    }, { passive: true });
+    document.addEventListener('touchcancel', () => { dblTapStart = null; }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      const st = dblTapStart; dblTapStart = null;
+      if (!st) { dblLastTap = null; return; }
+      if (e.touches && e.touches.length) { dblLastTap = null; return; }   /* 핀치 등 멀티터치 */
+      const ch = e.changedTouches && e.changedTouches[0];
+      if (!ch) return;
+      if (!composeAllowed(st.target)) { dblLastTap = null; return; }
+      const now = Date.now();
+      if (now - st.at > 400) return;
+      const prev = dblLastTap;
+      if (prev && now - prev.at <= 320 && Math.abs(st.x - prev.x) < 25 && Math.abs(st.y - prev.y) < 25) {
+        dblLastTap = null;
+        /* 두 번째 탭의 합성 click 이 방금 열린 시트 배경을 눌러 닫어 버리지 않게 기본 동작을 막는다 */
+        if (e.cancelable && e.preventDefault) e.preventDefault();
+        composeFromDoubleTap(st.target);
+      } else {
+        dblLastTap = { at: now, x: st.x, y: st.y };
+      }
+    }, { passive: false });
   }
 
   function topbar() {
@@ -2864,6 +2967,7 @@
       && app.folders.length === 0 && app.posts.length === 0;
     if (pristine) {
       nodes.push(firstRunEmpty());
+      nodes.push(tapHint());
       return nodes;
     }
 
@@ -2900,6 +3004,7 @@
     } else {
       nodes.push(emptyPostsState(q));
     }
+    nodes.push(tapHint());
     return nodes;
   }
 
@@ -2909,10 +3014,9 @@
     return el('div', { class: 'empty empty-first', id: 'fb-first-run' },
       el('span', { class: 'empty-emoji', 'aria-hidden': 'true', text: '📷' }),
       el('p', { class: 'empty-title', text: '아직 올라온 글이 없어요' }),
-      el('p', { class: 'empty-text', text: '첫 폴더를 만들고 사진이나 이야기를 올려 보세요. 가족을 초대하면 함께 채울 수 있어요.' }),
+      el('p', { class: 'empty-text', text: '첫 폴더를 만들고 사진이나 이야기를 올려 보세요. 빈 곳을 두 번 누르면 새 글을 쓸 수 있어요. 가족을 초대하면 함께 채울 수 있어요.' }),
       el('div', { class: 'empty-actions' },
         el('button', { class: 'btn btn-primary btn-sm', id: 'fb-first-folder', type: 'button', onclick: () => openFolderSheet({ parentId: null }) }, icon('folderPlus', 16), '새 폴더 만들기'),
-        el('button', { class: 'btn btn-ghost btn-sm', id: 'fb-first-post', type: 'button', onclick: () => openComposer({}) }, icon('plus', 16), '첫 글 올리기'),
         admin ? el('button', { class: 'btn btn-ghost btn-sm', id: 'fb-first-invite', type: 'button', onclick: () => openInviteSheet({}) }, icon('userPlus', 16), '가족 초대하기') : null
       )
     );
@@ -2936,10 +3040,9 @@
     return el('div', { class: 'empty' },
       el('span', { class: 'empty-emoji', 'aria-hidden': 'true', text: '📷' }),
       el('p', { class: 'empty-title', text: app.folderId ? '이 폴더가 아직 비어 있어요' : '아직 올라온 글이 없어요' }),
-      el('p', { class: 'empty-text', text: '가족에게 보여 주고 싶은 사진이나 이야기를 올려 보세요.' }),
-      el('div', { class: 'empty-actions' },
-        el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => openComposer({}) }, icon('plus', 16), '첫 글 올리기'),
-        app.folderId ? null : el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => openFolderSheet({ parentId: app.folderId }) }, icon('folderPlus', 16), '폴더 만들기')
+      el('p', { class: 'empty-text', text: '빈 곳을 두 번 누르면 새 글을 쓸 수 있어요. 가족에게 보여 주고 싶은 사진이나 이야기를 올려 보세요.' }),
+      app.folderId ? null : el('div', { class: 'empty-actions' },
+        el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => openFolderSheet({ parentId: app.folderId }) }, icon('folderPlus', 16), '폴더 만들기')
       )
     );
   }
@@ -3133,40 +3236,212 @@
     } catch (err) { toast(friendlyError(err), 'error'); }
   }
 
-  /* ── 라이트박스 ── */
+  /* ── 라이트박스 (사진이 여러 장이면 옆으로 밀어 다음·이전) ── */
+  let lbState = null;
+
+  function lbItemsFor(post, att) {
+    const list = ((post && post.attachments) || []).filter((a) => a && (a.kind === 'image' || a.kind === 'video'));
+    if (!list.length) return att ? [att] : [];
+    if (att && list.indexOf(att) < 0) return [att].concat(list);
+    return list;
+  }
+
   function openLightbox(post, att) {
     const lb = document.getElementById('fb-lightbox');
     if (!lb) return;
+    const items = lbItemsFor(post, att);
+    if (!items.length) return;
+    let index = att ? items.indexOf(att) : 0;
+    if (index < 0) index = 0;
+    const multi = items.length > 1;
     const author = memberById(post.author_id);
-    const media = att.kind === 'video'
-      ? el('video', { class: 'lb-media', controls: true, autoplay: true, playsinline: true, src: att._url || '' })
-      : el('img', { class: 'lb-media', alt: att.file_name, src: att._url || '' });
-    const downloadLink = att._url
-      ? el('a', { class: 'lb-btn', href: att._url, download: app.mode === 'demo' ? att.file_name : null, target: '_blank', rel: 'noopener' }, icon('download', 17), '저장')
-      : null;
+
+    const nameEl = el('span', { class: 'lb-name' });
+    const countEl = multi ? el('span', { class: 'lb-count', id: 'fb-lb-count', 'aria-live': 'polite' }) : null;
+    const saveSlot = el('span', { class: 'lb-save' });
     const closeBtn = el('button', { class: 'lb-btn', type: 'button', 'aria-label': '닫기', onclick: closeLightbox }, icon('x', 19));
-    const wrap = el('div', { class: 'lb-wrap' },
+
+    const track = el('div', { class: 'lb-track' });
+    const slides = items.map((it) => el('div', { class: 'lb-slide' },
+      it.kind === 'video'
+        ? el('video', { class: 'lb-media', controls: true, playsinline: true, preload: 'metadata', src: it._url || '' })
+        : el('img', { class: 'lb-media', alt: it.file_name, src: it._url || '', draggable: 'false' })
+    ));
+    slides.forEach((sl) => track.appendChild(sl));
+
+    const stage = el('div', { class: 'lb-stage' + (multi ? ' multi' : '') }, track);
+    if (multi) {
+      stage.appendChild(el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': '이전 사진', onclick: (e) => { e.stopPropagation(); lbGo(-1); } }, icon('chevronLeft', 22)));
+      stage.appendChild(el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': '다음 사진', onclick: (e) => { e.stopPropagation(); lbGo(1); } }, icon('chevronRight', 22)));
+    }
+
+    const dots = multi ? el('div', { class: 'lb-dots', role: 'group', 'aria-label': '사진 선택' }) : null;
+    if (dots) {
+      items.forEach((it, i) => dots.appendChild(el('button', {
+        class: 'lb-dot', type: 'button', 'aria-label': (i + 1) + '번째 사진 보기',
+        onclick: (e) => { e.stopPropagation(); lbGoTo(i, true); },
+      }, el('i'))));
+    }
+
+    const metaEl = el('span', { class: 'lb-meta' });
+    const wrap = el('div', { class: 'lb-wrap' + (multi ? ' multi' : '') },
       el('header', { class: 'lb-bar' },
-        el('span', { class: 'lb-name', text: att.file_name }),
-        el('span', { class: 'lb-actions' }, downloadLink, closeBtn)
+        nameEl, countEl,
+        el('span', { class: 'lb-actions' }, saveSlot, closeBtn)
       ),
-      el('div', { class: 'lb-stage', onclick: (e) => { if (e.target && e.target.classList.contains('lb-stage')) closeLightbox(); } }, media),
+      stage,
+      dots,
       el('footer', { class: 'lb-foot' },
         avatarNode(author, 'sm'),
-        el('span', { text: author.display_name + ' · ' + fmtDate(post.created_at) + ' · ' + fmtSize(att.file_size) })
+        el('span', { class: 'lb-who', text: author.display_name + ' · ' + fmtDate(post.created_at) }),
+        metaEl
       )
     );
     lb.replaceChildren(wrap);
     lb.hidden = false;
     document.documentElement.classList.add('fb-lb-open');
+
+    lbState = { post, items, index, multi, track, stage, slides, nameEl, countEl, dots, saveSlot, metaEl, lb, justSwiped: 0 };
+
+    stage.addEventListener('click', (e) => {
+      if (Date.now() - (lbState ? lbState.justSwiped : 0) < 400) return;
+      const t = e.target;
+      if (t === stage || t === track || (t && t.classList && t.classList.contains('lb-slide'))) closeLightbox();
+    });
+    lbBindSwipe(lbState);
+    lbPaint(false);
     closeBtn.focus({ preventScroll: true });
+  }
+
+  function lbPaint(animate) {
+    const st = lbState;
+    if (!st) return;
+    const i = st.index;
+    const it = st.items[i];
+    if (!animate) {
+      st.track.style.transition = 'none';
+      st.track.style.transform = 'translate3d(' + (-i * 100) + '%, 0, 0)';
+      void st.track.offsetWidth;          /* 레이아웃을 확정해 다음 애니메이션이 여기서 출발하게 */
+      st.track.style.transition = '';
+    } else {
+      st.track.style.transition = '';
+      st.track.style.transform = 'translate3d(' + (-i * 100) + '%, 0, 0)';
+    }
+    st.nameEl.textContent = it.file_name || '';
+    if (st.countEl) st.countEl.textContent = (i + 1) + ' / ' + st.items.length;
+    if (st.dots) {
+      Array.prototype.forEach.call(st.dots.children, (d, k) => {
+        d.classList.toggle('active', k === i);
+        if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+      });
+    }
+    if (st.metaEl) st.metaEl.textContent = fmtSize(it.file_size) + (it.kind === 'video' ? ' · 동영상' : '');
+    st.saveSlot.replaceChildren(it._url
+      ? el('a', { class: 'lb-btn', href: it._url, download: app.mode === 'demo' ? it.file_name : null, target: '_blank', rel: 'noopener' }, icon('download', 17), '저장')
+      : el('span'));
+    st.slides.forEach((sl, k) => {
+      const v = sl.querySelector('video');
+      if (!v) return;
+      if (k === i && it.kind === 'video') { try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* 무시 */ } }
+      else { try { v.pause(); } catch (e) { /* 무시 */ } }
+    });
+    st.stage.classList.toggle('at-start', i === 0);
+    st.stage.classList.toggle('at-end', i === st.items.length - 1);
+  }
+
+  function lbGoTo(i, animate) {
+    const st = lbState;
+    if (!st || !st.multi) return;
+    const n = st.items.length;
+    const next = ((i % n) + n) % n;
+    if (next === st.index) { lbPaint(true); return; }
+    st.index = next;
+    lbPaint(animate !== false);
+  }
+  function lbGo(delta) { if (lbState) lbGoTo(lbState.index + delta, true); }
+
+  /* 좌우로 밀기: 손가락이 수평으로 45px 넘게, 세로보다 1.4배 이상일 때만 넘긴다.
+     두 손가락(핀치줌)은 건드리지 않고, 슬라이드 중에는 track 을 손가락을 따라 움직여 보여 준다. */
+  function lbBindSwipe(st) {
+    const stage = st.stage;
+    const track = st.track;
+    let drag = null;
+    const canStart = (target) => !(target && target.closest && target.closest('button, a, video, input, select, textarea'));
+    const begin = (x, y, target) => {
+      if (!st.multi || !canStart(target)) { drag = null; return; }
+      drag = { x: x, y: y, dx: 0, dy: 0, axis: '', w: stage.clientWidth || 1 };
+    };
+    const step = (x, y) => {
+      if (!drag) return false;
+      const dx = x - drag.x, dy = y - drag.y;
+      if (!drag.axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return false;
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (drag.axis === 'x') track.style.transition = 'none';
+      }
+      if (drag.axis !== 'x') return false;
+      drag.dx = dx; drag.dy = dy;
+      const edge = (st.index === 0 && dx > 0) || (st.index === st.items.length - 1 && dx < 0);
+      const shown = edge ? dx * 0.32 : dx;      /* 양 끝에서는 고무줄처럼 조금만 따라온다 */
+      track.style.transform = 'translate3d(calc(' + (-st.index * 100) + '% + ' + shown + 'px), 0, 0)';
+      return true;
+    };
+    const finish = (ev, cancelled) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (d.axis !== 'x') return;
+      track.style.transition = '';
+      const dx = d.dx, dy = d.dy;
+      const swipe = !cancelled && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4;
+      st.justSwiped = Date.now();
+      if (swipe) lbGoTo(st.index + (dx < 0 ? 1 : -1), true);
+      else lbPaint(true);
+      if (ev && ev.cancelable && ev.preventDefault) ev.preventDefault();
+    };
+
+    /* 터치: 한 손가락만 */
+    stage.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) { drag = null; return; }
+      const t = e.touches[0];
+      begin(t.clientX, t.clientY, e.target);
+    }, { passive: true });
+    stage.addEventListener('touchmove', (e) => {
+      if (!drag) return;
+      if (!e.touches || e.touches.length !== 1) { drag = null; return; }
+      const t = e.touches[0];
+      if (step(t.clientX, t.clientY) && e.cancelable && e.preventDefault) e.preventDefault();
+    }, { passive: false });
+    stage.addEventListener('touchend', (e) => { finish(e, false); }, { passive: false });
+    stage.addEventListener('touchcancel', (e) => { finish(e, true); }, { passive: true });
+
+    /* 마우스 드래그(데스크톱) — 가로로 밀기 시작했을 때만 포인터를 잡는다.
+       (누르자마자 잡으면 평범한 클릭의 target 이 stage 로 바뀌어 사진을 닫아 버린다) */
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (e.button != null && e.button !== 0) return;
+      begin(e.clientX, e.clientY, e.target);
+      if (drag) drag.pointerId = e.pointerId;
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || !drag) return;
+      if (step(e.clientX, e.clientY) && !drag.captured) {
+        drag.captured = true;
+        try { stage.setPointerCapture(drag.pointerId); } catch (err) { /* 무시 */ }
+      }
+    });
+    const pEnd = (e) => {
+      if (e.pointerType === 'touch') return;
+      finish(e, e.type === 'pointercancel');
+    };
+    stage.addEventListener('pointerup', pEnd);
+    stage.addEventListener('pointercancel', pEnd);
   }
 
   function closeLightbox() {
     const lb = document.getElementById('fb-lightbox');
     if (!lb) return;
-    const video = lb.querySelector('video');
-    if (video) { try { video.pause(); } catch (e) { /* 무시 */ } }
+    lb.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch (e) { /* 무시 */ } });
+    lbState = null;
     lb.replaceChildren();
     lb.hidden = true;
     document.documentElement.classList.remove('fb-lb-open');
@@ -4214,6 +4489,8 @@
 
       await syncAuth('boot');
       watchFamilyTab();
+      bindDoubleTapCompose();
+      bindNavClickGuard();
     } catch (err) {
       console.error(err);
       const gateEl = document.getElementById('auth-gate');
@@ -4226,18 +4503,24 @@
     }
   }
 
-  // Esc: 라이트박스 → 시트 순서로 닫기
+  // Esc: 라이트박스 → 시트 순서로 닫기 / 라이트박스가 열려 있으면 ←·→ 로 사진 넘기기
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
     const lb = document.getElementById('fb-lightbox');
-    if (lb && !lb.hidden) { closeLightbox(); return; }
+    if (lb && !lb.hidden) {
+      if (e.key === 'Escape') { closeLightbox(); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); lbGo(-1); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); lbGo(1); return; }
+      return;
+    }
+    if (e.key !== 'Escape') return;
     const sheetRoot = document.getElementById('fb-sheet-root');
     if (sheetRoot && sheetRoot.children.length) tryCloseSheet();
   });
 
   // 디버깅용(읽기 전용으로만 쓰세요)
-  window.FamilyBoardDraft = { app: app, config: cfg, version: '0.3.0-multifamily',
+  window.FamilyBoardDraft = { app: app, config: cfg, version: '0.4.0-multifamily',
     openAccount: openAccountSheet, openInvite: openInviteSheet, openMembers: openMembersSheet, refresh: render,
+    openComposer: openComposer, openLightbox: openLightbox, closeLightbox: closeLightbox,
     purgeExpired: purgeOnFamilyOpen, retentionDays: RETENTION_DAYS, maxFileMb: MAX_FILE_MB, maxFileBytes: MAX_FILE_BYTES };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

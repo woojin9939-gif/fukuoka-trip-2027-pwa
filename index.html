@@ -32,36 +32,42 @@
    닿으면 다음 날(처음에 닿으면 이전 날)로 한 화면씩 이어진다 — 세로 스냅은 개요든
    스톱이든 늘 켜져 있어 날 화면이 어중간한 위치에 멈추지 않는다.
    개요의 동선 지도·날씨·옷차림은 기본 화면을 해치지 않도록 아래 시트에 접어 둔다.
-   바탕은 모래빛 종이(--paper #F4EAD8), 카드는 --card(#FFFBF1), 바다색 잉크(--sea #1D5D78)가
-   주인공이고 주홍(--coral #D4633B)은 길 안내·강조에만. 제목·숫자·큰 숫자에
-   Nanum Brush Script, 본문·카드 제목·버튼에 Nanum Pen (일본어·기호는 Pretendard→시스템 글꼴). */
+   바탕·카드·잉크는 🌊 바다 톤(v10) — 배경 #ade8f4 · 포인트 #0077b6 / #023e8a / #03045e
+   (다크 모드는 가족 보드와 같은 밤바다 #061a4a · #0b2a66 · #123578 + #ade8f4 잉크).
+   표지(히어로)와 DAY 01~04 개요 사진 화면은 원래의 크림빛 화보 스타일(#FFF8EC)을 그대로 두었다.
+   제목·숫자·큰 숫자에 Nanum Brush Script, 본문·카드 제목·버튼에 Nanum Pen
+   (일본어·기호는 Pretendard→시스템 글꼴). */
 :root{
-  --paper:#F4EAD8; --card:#FFFBF1; --fill:#EFE1C8;
-  --ink:#1B2E36; --quiet:#4F5E61;
-  --line:rgba(27,46,54,.16);
-  --sea:#1D5D78; --sea-deep:#123B4F; --sea-soft:#CFE4EA;
-  --coral:#D4633B; --coral-ink:#9A3E1E; --coral-soft:#F6D9C9;
+  /* 🌊 바다 톤 (v10) — 배경 #ade8f4 · 포인트 #0077b6 / #023e8a / #03045e */
+  --paper:#ade8f4; --card:#ffffff; --fill:#eef9fd;
+  --ink:#03045e; --quiet:#023e8a;
+  --line:rgba(0,119,182,.24);
+  --sea:#0077b6; --sea-deep:#023e8a; --sea-soft:#d5f2f9;
+  --coral:#0077b6; --coral-ink:#023e8a; --coral-soft:#d5f2f9;
   --sun:#F0B65C; --sun-soft:#FBEBCB;
-  --ok:#266B50; --amber:#996013; --red:#AE2E24;
+  --ok:#0b6e5b; --amber:#8a5a00; --red:#b3261e;
   --r-l:22px; --r-m:16px; --r-s:12px;
-  --shadow:0 12px 32px rgba(18,59,79,.16);
-  --shadow-s:0 4px 14px rgba(18,59,79,.10);
-  --glass:rgba(244,234,216,.90);
-  --cream:#FFF8EC;
+  --shadow:0 12px 32px rgba(2,62,138,.16);
+  --shadow-s:0 4px 14px rgba(2,62,138,.10);
+  --glass:rgba(255,255,255,.90);
+  --cream:#FFF8EC;   /* 표지(히어로) 전용 크림색 — 바꾸지 않는다 */
+  --on-sea:#ffffff;  /* --sea 배경 위 글자색 */
   --tabsh:62px;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --paper:#0D1B24; --card:#152833; --fill:#1E3745;
-    --ink:#F2EADB; --quiet:#A8BCC4;
-    --line:rgba(242,234,219,.18);
-    --sea:#8CC7D8; --sea-deep:#07161E; --sea-soft:#1F3D4C;
-    --coral:#F08C66; --coral-ink:#FFB18D; --coral-soft:#3A2A22;
+    /* 🌊 밤바다 (v10) — 가족 보드의 다크 바다 톤과 이어진다 */
+    --paper:#061a4a; --card:#0b2a66; --fill:#123578;
+    --ink:#eef9fd; --quiet:#ade8f4;
+    --line:rgba(173,232,244,.24);
+    --sea:#4fb3e3; --sea-deep:#ade8f4; --sea-soft:#123a7d;
+    --coral:#4fb3e3; --coral-ink:#ade8f4; --coral-soft:#123a7d;
     --sun:#E8B76E; --sun-soft:#2D2A22;
-    --ok:#63C79B; --amber:#E0AE5A; --red:#F08A80;
-    --shadow:0 12px 32px rgba(0,0,0,.45);
-    --shadow-s:0 4px 14px rgba(0,0,0,.35);
-    --glass:rgba(13,27,36,.90);
+    --ok:#63d6b4; --amber:#e6c06a; --red:#ff9a92;
+    --shadow:0 12px 32px rgba(0,3,40,.55);
+    --shadow-s:0 4px 14px rgba(0,3,40,.45);
+    --glass:rgba(6,26,74,.90);
+    --on-sea:#03045e;
   }
 }
 *{box-sizing:border-box}
@@ -165,21 +171,21 @@ html:not([data-tab="itinerary"]) .tabs-wrap{background:linear-gradient(180deg, v
 html[data-screen="hero"] .tabs-wrap{opacity:0; transform:translateY(-14px)}
 html[data-screen="hero"] .tabs .tab{pointer-events:none}
 .tabs{display:flex; gap:4px; overflow-x:auto; padding:3px; max-width:960px; margin:0 auto;
-  border-radius:999px; background:rgba(10,20,26,.50); border:1px solid rgba(255,248,236,.22);
+  border-radius:999px; background:rgba(3,4,94,.52); border:1px solid rgba(173,232,244,.28);
   -webkit-backdrop-filter:blur(22px) saturate(1.5); backdrop-filter:blur(22px) saturate(1.5);
-  box-shadow:0 10px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,248,236,.16); pointer-events:auto;
+  box-shadow:0 10px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(173,232,244,.18); pointer-events:auto;
   scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto; min-height:44px; padding:0 14px; border:0; border-radius:999px; background:transparent;
-  color:rgba(255,248,236,.92); font-weight:700; font-size:17.5px; letter-spacing:.01em; cursor:pointer; white-space:nowrap;
+  color:rgba(173,232,244,.94); font-weight:700; font-size:17.5px; letter-spacing:.01em; cursor:pointer; white-space:nowrap;
   transition:transform .12s ease-out, background-color .15s, color .15s; scroll-snap-align:center}
 .tab:active{transform:scale(.96)}
-.tab[aria-selected="true"]{background:#FFF8EC; color:#132128}
-html:not([data-tab="itinerary"]) .tabs{background:rgba(255,251,241,.84); border-color:var(--line); box-shadow:0 8px 22px rgba(18,59,79,.14)}
+.tab[aria-selected="true"]{background:#ade8f4; color:#03045e}
+html:not([data-tab="itinerary"]) .tabs{background:rgba(255,255,255,.86); border-color:var(--line); box-shadow:0 8px 22px rgba(2,62,138,.14)}
 html:not([data-tab="itinerary"]) .tab{color:var(--ink)}
-html:not([data-tab="itinerary"]) .tab[aria-selected="true"]{background:var(--sea); color:var(--paper)}
+html:not([data-tab="itinerary"]) .tab[aria-selected="true"]{background:var(--sea); color:var(--on-sea)}
 @media (prefers-color-scheme: dark){
-  html:not([data-tab="itinerary"]) .tabs{background:rgba(21,40,51,.88)}
+  html:not([data-tab="itinerary"]) .tabs{background:rgba(11,42,102,.92); border-color:rgba(173,232,244,.24)}
 }
 
 /* ── 본문 · 패널 ── */
@@ -303,7 +309,7 @@ main{margin:0}
 .routemap-btn:active{transform:scale(.985)}
 .routemap-btn img{width:100%; height:auto; aspect-ratio:780/480; display:block; object-fit:cover}
 .routemap-zoom{position:absolute; right:8px; bottom:8px; display:inline-flex; align-items:center; min-height:26px;
-  padding:2px 10px; border-radius:999px; background:rgba(18,59,79,.84); color:#FFF8EC;
+  padding:2px 10px; border-radius:999px; background:rgba(3,4,94,.84); color:#ade8f4;
   font-size:14.5px; font-weight:700; line-height:1.3; pointer-events:none}
 .routemap-foot{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:6px}
 .routemap-link{display:inline-flex; align-items:center; min-height:44px; padding:0 13px; border-radius:999px;
@@ -323,7 +329,7 @@ main{margin:0}
 .stop-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px}
 .stop-step{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16.5px; letter-spacing:.02em; white-space:nowrap;
   color:var(--quiet)}
-.stop-time{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:17px; line-height:1.3; white-space:nowrap; color:var(--sea);
+.stop-time{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:17px; line-height:1.3; white-space:nowrap; color:var(--sea-deep);
   background:var(--sea-soft); padding:2px 10px; border-radius:999px}
 .tag{font-size:15px; font-weight:700; line-height:1.35; padding:2px 9px; border-radius:999px; white-space:nowrap; background:var(--fill); color:var(--quiet)}
 .tag.ok{background:var(--coral-soft); color:var(--coral-ink)}
@@ -357,25 +363,25 @@ main{margin:0}
 
 .lb{position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
   padding:calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
-  background:rgba(8,18,24,.96); color:var(--cream)}
+  background:rgba(3,4,94,.96); color:#ade8f4}
 .lb-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .lb-count{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:23px; letter-spacing:.02em}
-.lb-btn{min-width:44px; min-height:44px; border:0; border-radius:999px; background:rgba(255,248,236,.16);
-  color:var(--cream); font-size:22px; cursor:pointer}
+.lb-btn{min-width:44px; min-height:44px; border:0; border-radius:999px; background:rgba(173,232,244,.16);
+  color:#ade8f4; font-size:22px; cursor:pointer}
 .lb-btn:active{transform:scale(.95)}
 .lb-stage{position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; margin-top:4px}
-.lb-stage img{max-width:100%; max-height:100%; width:auto; height:auto; border-radius:16px; object-fit:contain; background:#07161E}
+.lb-stage img{max-width:100%; max-height:100%; width:auto; height:auto; border-radius:16px; object-fit:contain; background:#03045e}
 .lb-stage.mapzoom{display:block; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; text-align:center}
 .lb-stage.mapzoom img{width:240%; max-width:none; max-height:none; height:auto; margin:0 auto;
-  border-radius:12px; object-fit:initial; background:#07161E; cursor:zoom-out}
+  border-radius:12px; object-fit:initial; background:#03045e; cursor:zoom-out}
 /* 예약 확정 화면 캡처는 글자가 커 보이도록 더 크게 (지도와 같은 좌우·위아래 팬 방식) */
 .lb-stage.mapzoom.sheetzoom img{width:300%}
 .lb-nav{position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; padding:0; border:0;
-  border-radius:999px; background:rgba(255,248,236,.2); color:var(--cream); font-size:28px; line-height:1; cursor:pointer}
+  border-radius:999px; background:rgba(173,232,244,.2); color:#ade8f4; font-size:28px; line-height:1; cursor:pointer}
 .lb-nav:active{transform:translateY(-50%) scale(.94)}
 .lb-prev{left:0}
 .lb-next{right:0}
-.lb-cap{text-align:center; font-size:18px; line-height:1.4; margin-top:8px; color:rgba(255,248,236,.9); min-height:1.5em}
+.lb-cap{text-align:center; font-size:18px; line-height:1.4; margin-top:8px; color:rgba(173,232,244,.92); min-height:1.5em}
 
 .inset{background:var(--fill); border-radius:12px; padding:7px 10px; margin-top:5px}
 .inset-h{font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:18.5px; line-height:1.3}
@@ -399,7 +405,7 @@ main{margin:0}
   background:var(--card); box-shadow:inset 0 0 0 1.8px var(--quiet); transition:background-color .15s}
 .check[aria-pressed="true"] .box{background:var(--sea); box-shadow:none; animation:stamp .28s cubic-bezier(.2,.9,.3,1.4)}
 .check[aria-pressed="true"] .box::after{content:""; position:absolute; left:5.5px; top:3px; width:6px; height:11px;
-  border-right:2.5px solid var(--paper); border-bottom:2.5px solid var(--paper); transform:rotate(40deg)}
+  border-right:2.5px solid var(--on-sea); border-bottom:2.5px solid var(--on-sea); transform:rotate(40deg)}
 .check .ctext{flex:1; min-width:0}
 .check .ctext b{display:block; font-size:17.5px; font-weight:700; line-height:1.32}
 .check .ctext span{display:block; font-size:15px; color:var(--quiet); line-height:1.3; margin-top:1px}
@@ -469,8 +475,8 @@ main{margin:0}
 .gcard:focus-visible{outline-offset:-2px}
 .gcard .gthumb{position:relative; display:block; aspect-ratio:4/3; background:var(--fill); overflow:hidden}
 .gcard .gthumb img{display:block; width:100%; height:100%; object-fit:cover; object-position:top center; pointer-events:none}
-.gcard .gzoom{position:absolute; right:6px; bottom:6px; padding:1px 8px; border-radius:999px; background:rgba(8,18,24,.74);
-  color:var(--cream); font-size:14px; font-weight:700; line-height:1.7}
+.gcard .gzoom{position:absolute; right:6px; bottom:6px; padding:1px 8px; border-radius:999px; background:rgba(3,4,94,.78);
+  color:#ade8f4; font-size:14px; font-weight:700; line-height:1.7}
 .gcard .gcap{display:block; padding:7px 10px 9px; border-top:1px solid var(--line)}
 .gcard .gcap b{display:block; font-size:15.5px; color:var(--quiet); font-weight:700; line-height:1.3}
 .gcard .gcap span{display:block; font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:21px; line-height:1.2; margin-top:1px; letter-spacing:.005em; overflow-wrap:anywhere}
@@ -496,7 +502,7 @@ main{margin:0}
 .phrase .kr{font-size:17.5px; margin-top:2px}
 .phrase .ro{font-size:16px; color:var(--quiet); margin-top:2px}
 .phrase .jp, .phrase .kr, .phrase .ro, .bigphrase .jp, .bigphrase .kr{word-break:normal; overflow-wrap:anywhere}
-.bigphrase{background:var(--sea); color:var(--paper); border-radius:var(--r-m); padding:14px; margin-top:10px}
+.bigphrase{background:var(--sea); color:var(--on-sea); border-radius:var(--r-m); padding:14px; margin-top:10px}
 .bigphrase .lbl{font-size:15.5px; font-weight:700; opacity:.9}
 .bigphrase .jp{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:32px; line-height:1.2; letter-spacing:.005em; margin-top:4px}
 .bigphrase .kr{font-size:17.5px; margin-top:4px}
@@ -571,7 +577,7 @@ main{margin:0}
 .jp-seg.jp-seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .jp-seg button{min-height:44px; padding:0 4px; border:0; border-radius:999px; background:transparent; color:var(--ink); font-weight:700; font-size:17px; line-height:1.15; cursor:pointer; transition:background-color .15s, color .15s}
 .jp-seg button:active{transform:scale(.97)}
-.jp-seg button[aria-pressed="true"]{background:var(--sea); color:var(--paper); box-shadow:var(--shadow-s)}
+.jp-seg button[aria-pressed="true"]{background:var(--sea); color:var(--on-sea); box-shadow:var(--shadow-s)}
 .jp-lbl{display:block; font-size:16px; font-weight:700; color:var(--quiet); margin:10px 2px 4px}
 .jp-ta{display:block; width:100%; min-height:86px; resize:vertical; border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-size:19px; line-height:1.45}
 .jp-ta:focus{outline:none; box-shadow:0 0 0 2px var(--sea)}
@@ -583,7 +589,7 @@ main{margin:0}
 .jp-hint b{color:var(--sea); font-weight:700}
 .jp-row{display:flex; flex-wrap:nowrap; gap:5px; margin-top:8px; min-width:0}
 .jp-row > *{flex:1 1 0; min-width:0}
-.lbtn.jp-go{background:var(--sea); color:var(--paper)}
+.lbtn.jp-go{background:var(--sea); color:var(--on-sea)}
 .lbtn:disabled{opacity:.6}
 .lbtn.jp-toggle{background:var(--fill); color:var(--ink)}
 .lbtn.jp-toggle[aria-pressed="true"]{background:var(--coral-soft); color:var(--coral-ink)}
@@ -623,7 +629,7 @@ main{margin:0}
 .jp-chip{flex:0 0 auto; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:700; font-size:16px; white-space:nowrap; cursor:pointer}
 .jp-chip i{font-style:normal; opacity:.7; font-size:14.5px}
 .jp-chip:active{transform:scale(.96)}
-.jp-chip[aria-pressed="true"]{background:var(--sea); border-color:var(--sea); color:var(--paper)}
+.jp-chip[aria-pressed="true"]{background:var(--sea); border-color:var(--sea); color:var(--on-sea)}
 .jp-count{margin:12px 2px 6px; font-size:16px; font-weight:700; color:var(--quiet)}
 .jp-list{display:grid; grid-template-columns:1fr; gap:8px; min-width:0}
 @media (min-width:860px){ .jp-list{grid-template-columns:repeat(2,minmax(0,1fr))} }
@@ -2018,6 +2024,13 @@ function syncScreen(){
   const y = scrollYNow();
   const first = snapTop(0);
   if(root.getAttribute('data-tab') !== 'itinerary'){
+    /* 가족 탭은 자체 스크롤 레이어(#family-panel, position:fixed)라 문서 스크롤 위치와 무관하다.
+       창 크기가 바뀌어도 항상 패널 화면으로 두어 표지(히어로)가 다시 나타나지 않게 한다. */
+    if(root.getAttribute('data-tab') === 'family'){
+      root.setAttribute('data-screen', 'panel');
+      applySlideMode(-1);
+      return;
+    }
     root.setAttribute('data-screen', (first > 0 && y >= first * 0.5) ? 'panel' : 'hero');
     applySlideMode(-1);
     return;
@@ -2116,6 +2129,11 @@ function showTab(name){
 function switchTab(name, smooth){
   showTab(name);
   const y = (name === 'itinerary') ? snapTop(curDay) : tabsTop();
+  /* 가족 탭은 #family-panel 이 자체 스크롤 레이어라 문서보다 패널의 scrollTop 을 맨 위로 돌린다 */
+  if(name === 'family'){
+    const fp = document.getElementById('family-panel');
+    if(fp) fp.scrollTop = 0;
+  }
   try{ window.scrollTo({top: y, behavior: (smooth && !REDUCE) ? 'smooth' : 'auto'}); }
   catch(e){ window.scrollTo(0, y); }
   if(name === 'itinerary'){ setDayUI(curDay, true); syncScreen(); }

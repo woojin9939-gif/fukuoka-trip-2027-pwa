@@ -51,11 +51,23 @@ html[data-tab="family"] .tab{color:#023e8a;}
 html[data-tab="family"] .tab[aria-selected="true"]{background:#0077b6; color:#ffffff;}
 .panel-family{padding:calc(var(--tabsh, 62px) + 8px) 0 calc(24px + env(safe-area-inset-bottom)); max-width:none; animation:none;}
 #family-panel[hidden]{display:none !important;}
+/* 🌊 가족 탭은 자체 스크롤 레이어(position:fixed)로 띄운다 — 문서(히어로)는 스크롤되지 않으므로
+   보드를 어떻게 밀어도 표지(히어로)가 다시 나타나지 않는다(v10). */
+html[data-tab="family"]{overflow:hidden;}
+html[data-tab="family"] body{overflow:hidden;}
+html[data-tab="family"] .panel-family{position:fixed; inset:0; z-index:20; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; background:var(--paper);
+  /* 자체 스크롤 레이어에서는 sticky top 이 패널의 padding-top 만큼 더 밀리므로 위 여백을 0으로 두고
+     보드 머리글(.app-head)이 탭 바 바로 아래(top:--tabsh)에 붙는다. 탭 바 위쪽은 탭 바 배경이 덮는다. */
+  padding-top:0;}
 #family-view{position:relative;}
 #family-panel .fb-scope .boot{min-height:60svh;}
 /* 탭 바(고정, 약 62px) 아래로 가족 보드 머리글이 붙는다 */
 #family-panel .fb-scope .app-head{top:var(--tabsh, 62px); z-index:30;}
-#family-panel .fb-scope .fab{z-index:35;}
+/* 자체 스크롤 레이어에서는 머리글이 흐름 첫 자리에서 바로 탭 바 아래에 서도록 보드 위쪽을 그만큼 띄운다 */
+html[data-tab="family"] .panel-family .board{padding-top:var(--tabsh, 62px);}
+/* 보드 영역은 두 번 누르기(새 글 쓰기)를 위해 더블탭 확대를 막는다 */
+#family-panel .fb-scope .board, #family-panel .fb-scope .board *{touch-action:manipulation;}
 
 /* ── 4. PWA 와 이름이 겹치는 클래스(sec-title · sec-count · lb-btn · lb-stage)를 가족 보드 원래 모양으로 되돌린다 ── */
 .fb-scope .sec-title{margin:0; display:block; flex-wrap:nowrap; align-items:normal; gap:0; letter-spacing:normal; text-wrap:initial;}

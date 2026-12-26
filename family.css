@@ -521,7 +521,7 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .crumb { border: 0; background: none; padding: 4px 6px; border-radius: 8px; color: var(--sea); font: inherit; font-weight: 700; cursor: pointer; }
 .fb-scope .crumb-sep { opacity: .5; }
 .fb-scope .crumb-current { padding: 4px 6px; color: var(--ink); font-weight: 700; }
-.fb-scope .feed { max-width: 760px; margin: 0 auto; padding: 8px 14px 132px; display: flex; flex-direction: column; gap: 18px; }
+.fb-scope .feed { max-width: 760px; margin: 0 auto; padding: 8px 14px calc(30px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 18px; }
 .fb-scope .sec-head { display: flex; align-items: baseline; gap: 8px; padding: 0 2px; }
 .fb-scope .sec-title { font-family: var(--font-brush); font-size: 28px; font-weight: 400; line-height: 1.1; color: var(--ink); }
 .fb-scope .sec-count { font-size: 14px; color: var(--quiet); }
@@ -774,29 +774,27 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .empty-title { font-size: 18px; font-weight: 700; color: var(--ink); }
 .fb-scope .empty-text { font-size: 15px; max-width: 300px; line-height: 1.45; }
 .fb-scope .empty-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
-.fb-scope .fab {
-  position: fixed;
-  left: 50%;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  z-index: 40;
-  display: inline-flex;
+/* v10: +글쓰기 플로팅 버튼 대신 — 빈 곳을 두 번 누르면 새 글 쓰기 (한 줄 힌트) */
+.fb-scope .tap-hint {
+  pointer-events: none;
+  display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--sea);
-  color: var(--on-accent);
+  justify-content: center;
+  gap: 5px;
+  margin: 2px auto 0;
+  padding: 6px 12px;
   font-family: var(--font-pen);
-  font-size: 19px;
+  font-size: 15.5px;
   font-weight: 700;
-  box-shadow: 0 10px 26px rgba(2, 62, 138, .34), var(--shadow-s);
-  cursor: pointer;
-  white-space: nowrap;
+  line-height: 1.3;
+  color: var(--quiet);
+  opacity: .86;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.fb-scope .fab:active { transform: translateX(-50%) scale(.97); }
+.fb-scope .tap-hint .ic { display: inline-flex; opacity: .8; }
+.fb-scope .tap-hint .ic svg { display: block; }
 .fb-scope .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -1043,7 +1041,7 @@ html[data-theme="dark"] .fb-scope {
   border-radius: 16px;
   padding: 10px;
 }
-.fb-scope .lightbox { position: fixed; inset: 0; z-index: 120; background: rgba(3, 12, 48, .97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #FFF8EC; }
+.fb-scope .lightbox { position: fixed; inset: 0; z-index: 120; background: rgba(3, 12, 48, .97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #ade8f4; }
 .fb-scope .lb-wrap {
   display: flex;
   flex-direction: column;
@@ -1053,7 +1051,8 @@ html[data-theme="dark"] .fb-scope {
 }
 .fb-scope .lb-bar { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .fb-scope .lb-name { flex: 1; min-width: 0; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fb-scope .lb-actions { display: flex; gap: 6px; flex: none; }
+.fb-scope .lb-save { display: inline-flex; }
+.fb-scope .lb-actions { display: flex; gap: 6px; flex: none; align-items: center; }
 .fb-scope .lb-btn {
   display: inline-flex;
   align-items: center;
@@ -1062,17 +1061,62 @@ html[data-theme="dark"] .fb-scope {
   padding: 0 12px;
   border-radius: 999px;
   border: 0;
-  background: rgba(255, 255, 255, .14);
-  color: #FFF8EC;
+  background: rgba(173, 232, 244, .14);
+  color: #ade8f4;
   font-family: var(--font-pen);
   font-size: 15.5px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
-.fb-scope .lb-stage { flex: 1; min-height: 0; display: grid; place-items: center; }
+/* 사진이 여러 장일 때 1 / 3 카운터 · 점 표시 */
+.fb-scope .lb-count {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(173, 232, 244, .16);
+  color: #ade8f4;
+  font-family: var(--font-pen);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.fb-scope .lb-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: stretch; justify-content: center; }
+.fb-scope .lb-track { display: flex; width: 100%; height: 100%; will-change: transform;
+  transition: transform .3s cubic-bezier(.22, .8, .24, 1); }
+.fb-scope .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; min-width: 0; display: grid; place-items: center; }
 .fb-scope .lb-media { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; display: block; }
-.fb-scope .lb-foot { display: flex; align-items: center; gap: 8px; font-size: 14px; color: rgba(255, 248, 236, .82); flex-wrap: wrap; }
+.fb-scope .lb-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(173, 232, 244, .28);
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 12, 48, .48);
+  color: #ade8f4;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.fb-scope .lb-nav .ic { display: inline-flex; }
+.fb-scope .lb-nav:active { transform: translateY(-50%) scale(.94); }
+.fb-scope .lb-prev { left: 4px; }
+.fb-scope .lb-next { right: 4px; }
+.fb-scope .lb-stage.at-start .lb-prev { opacity: .38; }
+.fb-scope .lb-stage.at-end .lb-next { opacity: .38; }
+.fb-scope .lb-dots { display: flex; justify-content: center; align-items: center; gap: 2px; padding: 0; }
+.fb-scope .lb-dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.fb-scope .lb-dot i { display: block; width: 8px; height: 8px; border-radius: 999px; background: rgba(173, 232, 244, .38); transition: width .2s ease, background-color .2s ease; }
+.fb-scope .lb-dot.active i { width: 20px; background: #ade8f4; }
+.fb-scope .lb-foot { display: flex; align-items: center; gap: 8px; font-size: 14px; color: rgba(173, 232, 244, .84); flex-wrap: wrap; }
+.fb-scope .lb-meta { margin-left: auto; white-space: nowrap; }
 .fb-scope .toast {
   position: fixed;
   left: 50%;
