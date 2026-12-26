@@ -326,6 +326,7 @@ html[data-theme="dark"] .fb-scope {
   border: 1px solid transparent;
 }
 .fb-scope .auth-msg.error { background: var(--err-soft); color: var(--err-ink); border-color: color-mix(in srgb, var(--red) 40%, transparent); }
+.fb-scope .auth-msg .auth-err-detail { margin-top: 4px; font-size: 12px; line-height: 1.35; opacity: .78; word-break: break-word; }
 .fb-scope .auth-msg.info { background: var(--sea-soft); color: var(--ink); border-color: color-mix(in srgb, var(--sea) 30%, transparent); }
 .fb-scope .login-foot { text-align: center; font-size: 13.5px; color: var(--quiet); padding-top: 10px; }
 .fb-scope .gate {

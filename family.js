@@ -180,6 +180,59 @@
       }
     } catch (e) { /* 무시 */ }
   }
+  /* ── OAuth 콜백 URL에 담겨 돌아온 오류(#error=…)를 읽어 안내 문구로 바꾼다 ──
+     Supabase 가 Google 토큰 교환 등에 실패하면 redirect URL 뒤에
+     #error=server_error&error_code=…&error_description=… 를 붙여 돌려보낸다.
+     supabase-js 는 이 값을 화면에 보여 주지 않고 지나가므로, 클라이언트를 만들기 전에 읽어 둔다. */
+  function readAuthErrorFromUrl() {
+    try {
+      const u = new URL(window.location.href);
+      const hash = new URLSearchParams(String(u.hash || '').replace(/^#/, ''));
+      const pick = (k) => hash.get(k) || u.searchParams.get(k) || '';
+      const error = pick('error');
+      const code = pick('error_code');
+      const description = pick('error_description');
+      if (!error && !code && !description) return null;
+      return { error: error, code: code, description: description };
+    } catch (e) { return null; }
+  }
+
+  function authErrorMessage(raw) {
+    const err = String((raw && raw.error) || '').toLowerCase();
+    const code = String((raw && raw.code) || '').toLowerCase();
+    const desc = String((raw && raw.description) || '');
+    const d = desc.toLowerCase();
+    if (err === 'access_denied' || code === 'access_denied' || d.indexOf('access_denied') >= 0) {
+      return 'Google 로그인을 취소했어요. 다시 시도하면 로그인할 수 있어요.';
+    }
+    const shortCode = String((raw && (raw.code || raw.error)) || 'unknown');
+    if (d.indexOf('exchange external code') >= 0 || code === 'unexpected_failure' || err === 'server_error') {
+      return 'Google 로그인을 마무리하지 못했어요. 잠시 후 다시 시도해 주세요. 계속 안 되면 관리자에게 알려 주세요. (오류: ' + shortCode + ')';
+    }
+    return 'Google 로그인에 실패했어요. 잠시 후 다시 시도해 주세요. (오류: ' + shortCode + ')';
+  }
+
+  function authErrorDetail(raw) {
+    if (!raw) return null;
+    const parts = [];
+    if (raw.description) parts.push(String(raw.description));
+    if (raw.error && raw.code && raw.error !== raw.code) parts.push(raw.error + ' / ' + raw.code);
+    else if (raw.error && !raw.description) parts.push(raw.error);
+    return parts.join(' · ') || null;
+  }
+
+  function stripAuthErrorFromUrl() {
+    try {
+      const u = new URL(window.location.href);
+      let changed = false;
+      if (u.hash && /(^|[#&])(error|error_code|error_description)=/.test(u.hash)) { u.hash = ''; changed = true; }
+      ['error', 'error_code', 'error_description'].forEach((k) => {
+        if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; }
+      });
+      if (changed) window.history.replaceState(window.history.state, '', u.pathname + (u.search || '') + (u.hash || ''));
+    } catch (e) { /* 무시 */ }
+  }
+
   async function copyText(text, okMessage) {
     let ok = false;
     try {
@@ -1438,10 +1491,10 @@
     }
 
     function onAuthChange(cb) {
-      sb.auth.onAuthStateChange((event) => {
+      sb.auth.onAuthStateChange((event, session) => {
         clearCache();
         // 콜백 안에서 곧바로 supabase 를 다시 호출하면 잠기므로 다음 틱으로 미룹니다.
-        setTimeout(() => cb(event), 0);
+        setTimeout(() => cb(event, session || null), 0);
       });
     }
 
@@ -1882,6 +1935,7 @@
     search: '',
     authBusy: false,
     authError: null,
+    authErrorDetail: null, // OAuth 콜백 오류의 원문(작은 글씨로 함께 표시)
     authInfo: null,
     lastEmail: '',
     suEmail: '', suError: null, suInfo: null,
@@ -2008,13 +2062,18 @@
       card.appendChild(el('div', { class: 'auth-msg info', role: 'status', id: 'fb-login-invite-note',
         text: '초대 코드 ' + app.urlInviteCode + ' 로 초대받았어요. 로그인하거나 계정을 만들면 이어서 참여할 수 있어요.' }));
     }
-    if (app.authError) card.appendChild(el('div', { class: 'auth-msg error', role: 'alert', text: app.authError }));
+    if (app.authError) {
+      card.appendChild(el('div', { class: 'auth-msg error', role: 'alert', id: 'fb-auth-error' },
+        el('div', { text: app.authError }),
+        app.authErrorDetail ? el('div', { class: 'auth-err-detail', id: 'fb-auth-error-detail', text: app.authErrorDetail }) : null
+      ));
+    }
     if (app.authInfo) card.appendChild(el('div', { class: 'auth-msg info', role: 'status', text: app.authInfo }));
 
     card.appendChild(el('div', { class: 'auth-links auth-links-signup' },
       el('span', { text: '처음이신가요?' }),
       el('button', { class: 'link-btn', id: 'fb-goto-signup', type: 'button',
-        onclick: () => { app.view = 'signup'; app.authError = null; app.authInfo = null; app.suError = null; app.suInfo = null; app.suConsentError = null; render(); } }, '계정 만들기')
+        onclick: () => { app.view = 'signup'; app.authError = null; app.authErrorDetail = null; app.authInfo = null; app.suError = null; app.suInfo = null; app.suConsentError = null; render(); } }, '계정 만들기')
     ));
 
     const legal = el('div', { class: 'login-legal', id: 'fb-login-legal' },
@@ -2062,7 +2121,7 @@
     inner.appendChild(onboardHead({
       step: 1, backLabel: '로그인', title: '계정 만들기',
       sub: '1단계 · 로그인에 쓸 이메일과 비밀번호를 정해 주세요.',
-      onBack: () => { app.view = 'login'; app.suError = null; app.suInfo = null; app.authError = null; app.authInfo = null; render(); },
+      onBack: () => { app.view = 'login'; app.suError = null; app.suInfo = null; app.authError = null; app.authErrorDetail = null; app.authInfo = null; render(); },
     }));
 
     const card = el('div', { class: 'login-card' });
@@ -2359,10 +2418,31 @@
     await handleAuth(session);
   }
 
+  /* 로그인 상태를 저장소에서 다시 읽어 화면에 반영한다.
+     부트 · onAuthChange(SIGNED_IN / INITIAL_SESSION / USER_UPDATED / TOKEN_REFRESHED)가
+     동시에 불려도 한 번만 실행되도록 잠그고, 실패하면 조용히 넘기지 않고 로그인 화면에 오류를 표시한다. */
+  let authSyncing = false;
+  async function syncAuth(reason) {
+    if (authSyncing) return;
+    authSyncing = true;
+    try {
+      const session = await app.store.getSession();
+      await handleAuth(session);
+    } catch (err) {
+      console.error('[가족 보드] 로그인 상태를 확인하지 못했어요 (' + (reason || 'sync') + ')', err);
+      app.authBusy = false;
+      app.authError = friendlyError(err);
+      app.authErrorDetail = (err && (err.code || err.message)) ? String(err.code || err.message) : null;
+      if (!app.me && !app.user) render();
+    } finally {
+      authSyncing = false;
+    }
+  }
+
   async function onSignInSubmit(email, password) {
     if (app.authBusy) return;
     app.lastEmail = String(email || '').trim();
-    app.authError = null; app.authInfo = null;
+    app.authError = null; app.authErrorDetail = null; app.authInfo = null;
     const e = cleanEmail(email);
     if (!e) { app.authError = '이메일을 입력해 주세요.'; render(); return; }
     if (!isEmailShape(e)) { app.authError = '이메일 형식을 확인해 주세요.'; render(); return; }
@@ -2419,7 +2499,7 @@
   }
 
   async function onGoogleClick() {
-    app.authError = null; app.authInfo = null;
+    app.authError = null; app.authErrorDetail = null; app.authInfo = null;
     if (app.view === 'signup' && !app.me && !app.user && !allConsent(app.suConsent)) {
       app.suConsentError = '필수 동의 항목을 모두 체크해야 계정을 만들 수 있어요.';
       setConsentError('fb-su-consent', app.suConsentError);
@@ -2447,7 +2527,7 @@
     // onAuthChange(SIGNED_OUT) 가 중복 동작하지 않도록 먼저 비웁니다.
     app.me = null; app.user = null; app.family = null; app.myRequest = null;
     app.view = 'login';
-    app.authError = null; app.authInfo = null; app.suError = null; app.suInfo = null;
+    app.authError = null; app.authErrorDetail = null; app.authInfo = null; app.suError = null; app.suInfo = null;
     app.suConsent = emptyConsent(); app.suConsentError = null;
     app.folderId = null; app.filterMember = 'all'; app.filterType = 'all'; app.search = '';
     app.members = []; app.folders = []; app.posts = []; app.invites = []; app.joinRequests = [];
@@ -2467,7 +2547,7 @@
       app.user = user || null;
       app.family = family || null;
       app.myRequest = null;
-      app.authError = null; app.authInfo = null; app.authBusy = false;
+      app.authError = null; app.authErrorDetail = null; app.authInfo = null; app.authBusy = false;
       app.suError = null; app.suInfo = null;
       app.suConsent = emptyConsent(); app.suConsentError = null;
       app.onConsent = emptyConsent(); app.onConsentError = null;
@@ -4073,6 +4153,18 @@
     if (!root) return;
 
     app.autoLogin = getAutoLoginPref();
+
+    // OAuth 콜백이 #error=… 를 달고 돌아오면 그 내용을 먼저 읽어 두고 URL 에서 지운다.
+    // (supabase-js 가 클라이언트를 만들면서 해시를 지우거나 그냥 지나가 버리기 때문)
+    try {
+      const urlAuthError = readAuthErrorFromUrl();
+      if (urlAuthError) {
+        app.authError = authErrorMessage(urlAuthError);
+        app.authErrorDetail = authErrorDetail(urlAuthError);
+        stripAuthErrorFromUrl();
+      }
+    } catch (e) { /* 무시 */ }
+
     try {
       const params = new URLSearchParams(window.location.search);
       const inv = normInviteCode(params.get('invite') || '');
@@ -4099,11 +4191,20 @@
       await app.store.init();
 
       if (app.mode === 'supabase') {
-        app.store.onAuthChange(async (event) => {
-          if (event === 'SIGNED_OUT' && app.me) {
-            app.me = null; app.user = null; app.family = null;
-            await handleAuth({ member: null, user: null, family: null });
+        app.store.onAuthChange(async (event, session) => {
+          if (event === 'SIGNED_OUT') {
+            if (app.me || app.user) {
+              app.me = null; app.user = null; app.family = null;
+              await handleAuth({ member: null, user: null, family: null });
+            }
+            return;
           }
+          // SIGNED_IN · INITIAL_SESSION · USER_UPDATED · TOKEN_REFRESHED
+          if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION' && event !== 'USER_UPDATED' && event !== 'TOKEN_REFRESHED') return;
+          if (!session || !session.user) return;
+          // 이미 같은 계정으로 화면(온보딩 아니면 보드)이 떠 있으면 다시 그리지 않는다.
+          if (event !== 'USER_UPDATED' && app.user && app.user.id === session.user.id) return;
+          await syncAuth(event);
         });
         app.store.subscribeChanges(debounce(async () => {
           if (!app.me) return;
@@ -4111,8 +4212,7 @@
         }, 400));
       }
 
-      const session = await app.store.getSession();
-      await handleAuth(session);
+      await syncAuth('boot');
       watchFamilyTab();
     } catch (err) {
       console.error(err);
