@@ -13,14 +13,16 @@ html[data-auth="locked"] body{overflow:hidden !important;}
 html[data-auth="locked"] body > :not(#auth-gate):not(#fb-overlays){visibility:hidden !important; pointer-events:none !important;}
 
 #auth-gate{position:fixed; inset:0; z-index:60; overflow-y:auto; -webkit-overflow-scrolling:touch;
-  background:var(--paper); color:var(--ink);}
+  background:#ade8f4; color:var(--ink);}
 #auth-gate[hidden]{display:none !important;}
 /* 앰비언트 글로우 — 로그인 화면 높이와 상관없이 뷰포트 전체에 고정되므로
-   어떤 기기 높이에서도 원이 잘리거나 아래가 빈 검은 띠로 남지 않는다. */
+   어떤 기기 높이에서도 원이 잘리거나 아래가 빈 검은 띠로 남지 않는다.
+   바다 톤(#ade8f4) 바탕 위에 #0077b6 빛을 아주 옅게 두르고, 가운데만 살짝 밝힌다. */
 #auth-gate::before{content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
   background:
-    radial-gradient(210px circle at calc(100% - 20px) 0px, var(--sun-soft), transparent 100%),
-    radial-gradient(190px circle at 54px calc(100% - 84px), var(--sea-soft), transparent 100%);}
+    radial-gradient(430px 430px at 92% -6%, rgba(0, 119, 182, .20), transparent 70%),
+    radial-gradient(410px 410px at -4% 104%, rgba(0, 119, 182, .17), transparent 70%),
+    radial-gradient(120% 58% at 50% 44%, rgba(255, 255, 255, .34), transparent 72%);}
 #fb-auth-root{position:relative; z-index:1; min-height:100%;}
 #fb-overlays.fb-scope{background:none; overflow:visible;}
 
@@ -41,8 +43,12 @@ html.fb-sheet-open, html.fb-lb-open{overflow:hidden !important;}
 .hero-me-name{min-width:0; overflow:hidden; text-overflow:ellipsis;}
 
 /* ── 3. '가족' 탭 패널 ── */
-/* 가족 탭에서는 탭 바 뒤로 흐르는 내용이 비치지 않게 종이색으로 덮는다 */
-html[data-tab="family"] .tabs-wrap{background:var(--paper);}
+/* 가족 탭에서는 탭 바 뒤로 흐르는 내용이 비치지 않게 바다 톤 배경으로 덮고,
+   탭 바도 가족 보드와 같은 바다 톤으로 맞춘다 */
+html[data-tab="family"] .tabs-wrap{background:#ade8f4;}
+html[data-tab="family"] .tabs{background:rgba(255, 255, 255, .84); border-color:rgba(0, 119, 182, .24); box-shadow:0 8px 22px rgba(2, 62, 138, .14);}
+html[data-tab="family"] .tab{color:#023e8a;}
+html[data-tab="family"] .tab[aria-selected="true"]{background:#0077b6; color:#ffffff;}
 .panel-family{padding:calc(var(--tabsh, 62px) + 8px) 0 calc(24px + env(safe-area-inset-bottom)); max-width:none; animation:none;}
 #family-panel[hidden]{display:none !important;}
 #family-view{position:relative;}
@@ -59,8 +65,13 @@ html[data-tab="family"] .tabs-wrap{background:var(--paper);}
 .fb-scope .lb-stage{margin-top:0;}
 .fb-scope .lb-stage img{background:none;}
 
-/* ── 5. 다크 모드: 게이트 배경과 '가족' 탭 글자 대비 ── */
+/* ── 5. 다크 모드: 게이트 배경(항상 밝은 #ade8f4)과 '가족' 탭 글자 대비 ── */
 @media (prefers-color-scheme: dark){
-  #auth-gate{background:var(--paper);}
+  #auth-gate{background:#ade8f4;}
   html:not([data-tab="itinerary"]) .tab-family[aria-selected="true"]{color:#0D1B24;}
+  /* 가족 탭은 다크 모드에서 '밤바다' 톤(#061a4a · #0b2a66 · #ade8f4)으로 이어진다 */
+  html[data-tab="family"] .tabs-wrap{background:#061a4a;}
+  html[data-tab="family"] .tabs{background:rgba(11, 42, 102, .92); border-color:rgba(173, 232, 244, .24); box-shadow:0 8px 22px rgba(0, 3, 40, .45);}
+  html[data-tab="family"] .tab{color:#ade8f4;}
+  html[data-tab="family"] .tab[aria-selected="true"]{background:#4fb3e3; color:#03045e;}
 }

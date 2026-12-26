@@ -12,24 +12,24 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 .fb-scope {
-  
-  --paper: #F4EAD8; --card: #FFFBF1; --fill: #EFE1C8;
-  --ink: #1B2E36; --quiet: #4F5E61;
-  --line: rgba(27, 46, 54, .16);
-  --sea: #1D5D78; --sea-deep: #123B4F; --sea-soft: #CFE4EA;
-  --coral: #D4633B; --coral-ink: #9A3E1E; --coral-soft: #F6D9C9;
-  --sun: #F0B65C; --sun-soft: #FBEBCB;
-  --ok: #266B50; --amber: #996013; --red: #AE2E24;
+  /* 🌊 바다 톤 (v8) — 배경 #ade8f4 · 포인트 #0077b6 / #023e8a / #03045e */
+  --paper: #ade8f4; --card: #ffffff; --fill: #eef9fd;
+  --ink: #03045e; --quiet: #023e8a;
+  --line: rgba(0, 119, 182, .24);
+  --sea: #0077b6; --sea-deep: #023e8a; --sea-soft: #d5f2f9;
+  --coral: #0077b6; --coral-ink: #023e8a; --coral-soft: #d5f2f9;   /* 강조색(예전 주홍 자리)도 바다 톤으로 */
+  --sun: #d9a13a; --sun-soft: #fdf0d5;
+  --ok: #0b6e5b; --amber: #8a5a00; --red: #b3261e;
+  --err-ink: #9b1c15; --err-soft: #fde2df;                        /* 오류·만료 표시 전용 */
   --r-l: 22px; --r-m: 16px; --r-s: 12px;
-  --shadow: 0 12px 32px rgba(18, 59, 79, .16);
-  --shadow-s: 0 4px 14px rgba(18, 59, 79, .10);
-  --glass: rgba(244, 234, 216, .90);
-  --cream: #FFF8EC;
+  --shadow: 0 14px 36px rgba(2, 62, 138, .16);
+  --shadow-s: 0 4px 14px rgba(2, 62, 138, .10);
+  --glass: rgba(255, 255, 255, .88);
+  --cream: #ffffff;
 
-  
-  --on-accent: #FFF8EC;
-  --on-danger: #FFF8EC;
-  --on-ok: #FFF8EC;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-ok: #ffffff;
 
   --font-pen: "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system,
               "Apple SD Gothic Neo", "Hiragino Sans", "Noto Sans CJK KR", sans-serif;
@@ -40,35 +40,58 @@
 }
 @media (prefers-color-scheme: dark) {
 .fb-scope {
-    --paper: #0D1B24; --card: #152833; --fill: #1E3745;
-    --ink: #F2EADB; --quiet: #A8BCC4;
-    --line: rgba(242, 234, 219, .18);
-    --sea: #8CC7D8; --sea-deep: #07161E; --sea-soft: #1F3D4C;
-    --coral: #F08C66; --coral-ink: #FFB18D; --coral-soft: #3A2A22;
-    --sun: #E8B76E; --sun-soft: #2D2A22;
-    --ok: #63C79B; --amber: #E0AE5A; --red: #F08A80;
-    --shadow: 0 12px 32px rgba(0, 0, 0, .45);
-    --shadow-s: 0 4px 14px rgba(0, 0, 0, .35);
-    --glass: rgba(13, 27, 36, .90);
-    --on-accent: #0D1B24;
-    --on-danger: #2A0E0B;
-    --on-ok: #06251A;
+    /* 🌊 바다 톤 · 밤바다 (다크 모드) — 깊은 남색 #03045e · #023e8a 바탕에 #ade8f4 글씨 */
+    --paper: #061a4a; --card: #0b2a66; --fill: #123578;
+    --ink: #eef9fd; --quiet: #ade8f4;
+    --line: rgba(173, 232, 244, .24);
+    --sea: #4fb3e3; --sea-deep: #ade8f4; --sea-soft: #123a7d;
+    --coral: #4fb3e3; --coral-ink: #ade8f4; --coral-soft: #123a7d;
+    --sun: #e8c07a; --sun-soft: #33291a;
+    --ok: #63d6b4; --amber: #e6c06a; --red: #ff9a92;
+    --err-ink: #ffc2bd; --err-soft: #3a1830;
+    --shadow: 0 12px 32px rgba(0, 3, 40, .55);
+    --shadow-s: 0 4px 14px rgba(0, 3, 40, .45);
+    --glass: rgba(6, 26, 74, .90);
+    --on-accent: #03045e;
+    --on-danger: #2a0e0b;
+    --on-ok: #04231b;
   }
 }
 html[data-theme="dark"] .fb-scope {
-  --paper: #0D1B24; --card: #152833; --fill: #1E3745;
-  --ink: #F2EADB; --quiet: #A8BCC4;
-  --line: rgba(242, 234, 219, .18);
-  --sea: #8CC7D8; --sea-deep: #07161E; --sea-soft: #1F3D4C;
-  --coral: #F08C66; --coral-ink: #FFB18D; --coral-soft: #3A2A22;
-  --sun: #E8B76E; --sun-soft: #2D2A22;
-  --ok: #63C79B; --amber: #E0AE5A; --red: #F08A80;
-  --shadow: 0 12px 32px rgba(0, 0, 0, .45);
-  --shadow-s: 0 4px 14px rgba(0, 0, 0, .35);
-  --glass: rgba(13, 27, 36, .90);
-  --on-accent: #0D1B24;
-  --on-danger: #2A0E0B;
-  --on-ok: #06251A;
+  --paper: #061a4a; --card: #0b2a66; --fill: #123578;
+  --ink: #eef9fd; --quiet: #ade8f4;
+  --line: rgba(173, 232, 244, .24);
+  --sea: #4fb3e3; --sea-deep: #ade8f4; --sea-soft: #123a7d;
+  --coral: #4fb3e3; --coral-ink: #ade8f4; --coral-soft: #123a7d;
+  --sun: #e8c07a; --sun-soft: #33291a;
+  --ok: #63d6b4; --amber: #e6c06a; --red: #ff9a92;
+  --err-ink: #ffc2bd; --err-soft: #3a1830;
+  --shadow: 0 12px 32px rgba(0, 3, 40, .55);
+  --shadow-s: 0 4px 14px rgba(0, 3, 40, .45);
+  --glass: rgba(6, 26, 74, .90);
+  --on-accent: #03045e;
+  --on-danger: #2a0e0b;
+  --on-ok: #04231b;
+}
+/* 🌊 로그인 · 가입 · 온보딩 게이트(#auth-gate)는 OS 가 다크 모드여도 항상 밝은 바다 톤(#ade8f4).
+   (아이디 선택자라 위 다크 모드 토큰보다 우선한다 — 다크 모드 아이폰에서도 바로 #ade8f4 가 보인다) */
+#auth-gate.fb-scope {
+  --paper: #ade8f4; --card: #ffffff; --fill: #eef9fd;
+  --ink: #03045e; --quiet: #023e8a;
+  --line: rgba(0, 119, 182, .24);
+  --sea: #0077b6; --sea-deep: #023e8a; --sea-soft: #d5f2f9;
+  --coral: #0077b6; --coral-ink: #023e8a; --coral-soft: #d5f2f9;
+  --sun: #d9a13a; --sun-soft: #fdf0d5;
+  --ok: #0b6e5b; --amber: #8a5a00; --red: #b3261e;
+  --err-ink: #9b1c15; --err-soft: #fde2df;
+  --shadow: 0 18px 44px rgba(2, 62, 138, .16), 0 2px 8px rgba(2, 62, 138, .06);
+  --shadow-s: 0 4px 14px rgba(2, 62, 138, .12);
+  --glass: rgba(255, 255, 255, .88);
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-ok: #ffffff;
+  color: var(--ink);
+  background: #ade8f4;
 }
 .fb-scope, .fb-scope * { box-sizing: border-box; }
 .fb-scope {
@@ -88,7 +111,7 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope button { font: inherit; color: inherit; }
 .fb-scope a { color: var(--sea); }
 .fb-scope img, .fb-scope svg, .fb-scope video { display: block; }
-.fb-scope :focus-visible { outline: 2.5px solid var(--coral); outline-offset: 2px; border-radius: 8px; }
+.fb-scope :focus-visible { outline: 2.5px solid var(--sea); outline-offset: 2px; border-radius: 8px; }
 .fb-scope [hidden] { display: none !important; }
 .fb-scope .app { min-height: 100svh; }
 .fb-scope .boot {
@@ -139,9 +162,11 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .btn:active { transform: scale(.98); }
 .fb-scope .btn[disabled] { opacity: .55; cursor: not-allowed; }
 .fb-scope .btn-primary { background: var(--sea); color: var(--on-accent); box-shadow: var(--shadow-s); }
+@media (hover: hover) { .fb-scope .btn-primary:hover { background: var(--sea-deep); } }
+.fb-scope .btn-primary:active { background: var(--sea-deep); }
 .fb-scope .btn-ghost { background: var(--fill); color: var(--ink); border-color: var(--line); }
 .fb-scope .btn-danger { background: var(--red); color: var(--on-danger); }
-.fb-scope .btn-google { background: #FFFFFF; color: #1F1F1F; border-color: var(--line); box-shadow: var(--shadow-s); }
+.fb-scope .btn-google { background: #FFFFFF; color: #03045e; border-color: rgba(0, 119, 182, .25); box-shadow: var(--shadow-s); }
 .fb-scope .btn-block { width: 100%; }
 .fb-scope .btn-sm { min-height: 38px; padding: 0 14px; font-size: 16px; }
 .fb-scope .icon-btn {
@@ -175,15 +200,15 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope textarea.input { resize: vertical; min-height: 110px; line-height: 1.45; }
 .fb-scope select.input { appearance: none; -webkit-appearance: none; padding-right: 34px; }
 .fb-scope .input::placeholder { color: var(--quiet); opacity: .75; }
-.fb-scope .input:focus-visible { outline: 2.5px solid var(--coral); outline-offset: 1px; border-color: transparent; }
+.fb-scope .input:focus-visible { outline: 2.5px solid var(--sea); outline-offset: 1px; border-color: transparent; }
 .fb-scope .input[disabled] { opacity: .6; }
 .fb-scope .check-row { display: flex; align-items: center; gap: 8px; font-size: 16px; padding: 2px 4px; cursor: pointer; }
 .fb-scope .check-row input { width: 20px; height: 20px; accent-color: var(--sea); margin: 0; }
 .fb-scope .form-error {
   margin: 0;
   font-size: 15px;
-  color: var(--coral-ink);
-  background: var(--coral-soft);
+  color: var(--err-ink);
+  background: var(--err-soft);
   border-radius: 12px;
   padding: 8px 12px;
   line-height: 1.4;
@@ -219,7 +244,7 @@ html[data-theme="dark"] .fb-scope {
   font-size: clamp(42px, 12.4vw, 54px);
   line-height: 1.04;
   letter-spacing: .01em;
-  color: var(--sea);
+  color: var(--ink);
   margin-top: 0;
   text-wrap: balance;
 }
@@ -300,7 +325,7 @@ html[data-theme="dark"] .fb-scope {
   line-height: 1.4;
   border: 1px solid transparent;
 }
-.fb-scope .auth-msg.error { background: var(--coral-soft); color: var(--coral-ink); border-color: color-mix(in srgb, var(--coral) 35%, transparent); }
+.fb-scope .auth-msg.error { background: var(--err-soft); color: var(--err-ink); border-color: color-mix(in srgb, var(--red) 40%, transparent); }
 .fb-scope .auth-msg.info { background: var(--sea-soft); color: var(--ink); border-color: color-mix(in srgb, var(--sea) 30%, transparent); }
 .fb-scope .login-foot { text-align: center; font-size: 13.5px; color: var(--quiet); padding-top: 10px; }
 .fb-scope .gate {
@@ -368,7 +393,7 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .brand-mark { width: 34px; height: 34px; border-radius: 11px; background: var(--sea); color: var(--on-accent); display: grid; place-items: center; flex: none; }
 .fb-scope .brand-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .fb-scope .brand-eyebrow { font-family: var(--font-ui); font-size: 10.5px; font-weight: 800; letter-spacing: .09em; color: var(--quiet); line-height: 1; }
-.fb-scope .brand-name { font-family: var(--font-brush); font-size: 26px; line-height: 1.02; color: var(--sea); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fb-scope .brand-name { font-family: var(--font-brush); font-size: 26px; line-height: 1.02; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .fb-scope .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .fb-scope .me-pill {
   display: inline-flex;
@@ -645,9 +670,9 @@ html[data-theme="dark"] .fb-scope {
 }
 .fb-scope .keep-badge .ic { display: inline-flex; opacity: .85; }
 .fb-scope .keep-badge.urgent {
-  background: var(--coral-soft);
-  color: var(--coral-ink);
-  border-color: color-mix(in srgb, var(--coral) 55%, transparent);
+  background: var(--err-soft);
+  color: var(--err-ink);
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
 }
 .fb-scope .composer-note {
   display: flex;
@@ -766,7 +791,7 @@ html[data-theme="dark"] .fb-scope {
   font-family: var(--font-pen);
   font-size: 19px;
   font-weight: 700;
-  box-shadow: 0 10px 26px rgba(18, 59, 79, .34), var(--shadow-s);
+  box-shadow: 0 10px 26px rgba(2, 62, 138, .34), var(--shadow-s);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -775,7 +800,7 @@ html[data-theme="dark"] .fb-scope {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(4, 10, 14, .55);
+  background: rgba(3, 12, 48, .55);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   display: flex;
@@ -870,7 +895,7 @@ html[data-theme="dark"] .fb-scope {
 }
 .fb-scope .progress-wrap { display: flex; flex-direction: column; gap: 4px; }
 .fb-scope .progress { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; }
-.fb-scope .progress i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--sea), var(--coral)); transition: width .15s ease-out; }
+.fb-scope .progress i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--sea), var(--sea-deep)); transition: width .15s ease-out; }
 .fb-scope .progress-text { font-size: 13.5px; color: var(--quiet); }
 .fb-scope .account-card {
   display: flex;
@@ -1017,7 +1042,7 @@ html[data-theme="dark"] .fb-scope {
   border-radius: 16px;
   padding: 10px;
 }
-.fb-scope .lightbox { position: fixed; inset: 0; z-index: 120; background: rgba(4, 10, 14, .97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #FFF8EC; }
+.fb-scope .lightbox { position: fixed; inset: 0; z-index: 120; background: rgba(3, 12, 48, .97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #FFF8EC; }
 .fb-scope .lb-wrap {
   display: flex;
   flex-direction: column;
@@ -1108,7 +1133,7 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .ob-steps { display: flex; gap: 5px; padding: 3px 2px 7px; }
 .fb-scope .ob-steps i { display: block; width: 26px; height: 4px; border-radius: 999px; background: var(--line); }
 .fb-scope .ob-steps i.on { background: var(--sea); }
-.fb-scope .ob-title { font-family: var(--font-brush); font-weight: 400; font-size: 38px; line-height: 1.05; color: var(--sea); }
+.fb-scope .ob-title { font-family: var(--font-brush); font-weight: 400; font-size: 38px; line-height: 1.05; color: var(--ink); }
 .fb-scope .ob-sub { font-size: 14.5px; color: var(--quiet); line-height: 1.4; margin-top: 3px; }
 .fb-scope .ob-foot { text-align: center; font-size: 14.5px; color: var(--quiet); padding-top: 2px; }
 .fb-scope .ob-card {
@@ -1212,9 +1237,9 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .consent-row input[type="checkbox"] { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--sea); }
 .fb-scope .consent-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.4; }
 .fb-scope .consent-label { cursor: pointer; color: var(--ink); }
-.fb-scope .consent-req { color: var(--coral-ink); font-weight: 800; }
+.fb-scope .consent-req { color: var(--err-ink); font-weight: 800; }
 .fb-scope .consent-link { font-size: 12.5px; color: var(--sea); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; }
-.fb-scope .consent-error { font-size: 13px; font-weight: 700; color: var(--red); background: var(--coral-soft); border-radius: 10px; padding: 6px 9px; }
+.fb-scope .consent-error { font-size: 13px; font-weight: 700; color: var(--err-ink); background: var(--err-soft); border-radius: 10px; padding: 6px 9px; }
 .fb-scope .login-legal { margin-top: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid var(--line); text-align: center; }
 .fb-scope .login-legal-links { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; }
 .fb-scope .login-legal-links a { text-decoration: underline; text-underline-offset: 3px; }
@@ -1224,7 +1249,7 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .ob-legal a { text-decoration: underline; text-underline-offset: 2px; }
 .fb-scope .upload-confirm { display: flex; align-items: flex-start; gap: 9px; background: var(--fill); border: 1.5px dashed color-mix(in srgb, var(--sea) 45%, var(--line)); border-radius: 14px; padding: 9px 11px; cursor: pointer; }
 .fb-scope .upload-confirm input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--sea); }
-.fb-scope .upload-confirm.needs-check { border: 2px solid var(--red); background: var(--coral-soft); }
+.fb-scope .upload-confirm.needs-check { border: 2px solid var(--red); background: var(--err-soft); }
 .fb-scope .upload-confirm-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink); }
 .fb-scope .upload-confirm-title { font-size: 13.5px; font-weight: 800; color: var(--coral-ink); }
 .fb-scope .upload-confirm-line { color: var(--ink); opacity: .92; }
@@ -1236,3 +1261,76 @@ html[data-theme="dark"] .fb-scope {
 .fb-scope .account-legal-link { text-decoration: underline; text-underline-offset: 3px; }
 .fb-scope .account-legal-note { font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
 .fb-scope .account-legal-mail { font-family: var(--font-ui); font-size: 13px; font-weight: 700; color: var(--sea); text-decoration: underline; word-break: break-all; }
+
+/* ══ 🌊 바다 톤 로그인 · 가입 · 온보딩 게이트 (v8) ══
+   배경 #ade8f4 · 제목 #03045e · 부제 #023e8a · 기본 버튼 #0077b6(눌림 #023e8a) · 흰 카드 */
+#auth-gate .login-title { color: #03045e; }
+#auth-gate .login-tagline { color: #023e8a; }
+
+/* 로그인 카드 — 살짝 비치는 흰 카드 + 은은한 남색 그림자 */
+#auth-gate .login-card {
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid rgba(0, 119, 182, .20);
+  box-shadow: 0 18px 44px rgba(2, 62, 138, .16), 0 2px 8px rgba(2, 62, 138, .06);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+#auth-gate .btn-google { background: #ffffff; color: #03045e; border-color: rgba(0, 119, 182, .25); }
+#auth-gate .btn-google:active { background: #f0fbfe; }
+@media (hover: hover) { #auth-gate .btn-google:hover { background: #f0fbfe; } }
+#auth-gate .divider { color: #023e8a; }
+#auth-gate .divider::before, #auth-gate .divider::after { background: rgba(0, 119, 182, .22); }
+#auth-gate .input { background: #f0fbfe; color: #03045e; border-color: rgba(0, 119, 182, .26); }
+#auth-gate .input::placeholder { color: #023e8a; opacity: .72; }
+#auth-gate .input:focus-visible { outline: 2.5px solid #0077b6; outline-offset: 1px; border-color: #0077b6; }
+#auth-gate .btn-primary { background: #0077b6; color: #ffffff; box-shadow: 0 10px 22px rgba(0, 119, 182, .30); }
+#auth-gate .btn-primary:active { background: #023e8a; color: #ffffff; }
+@media (hover: hover) { #auth-gate .btn-primary:hover { background: #023e8a; color: #ffffff; } }
+
+/* 자동 로그인 토글 — 켜짐 #0077b6 / 꺼짐은 옅은 남색 */
+#auth-gate .switch-row { background: rgba(173, 232, 244, .30); border-color: rgba(0, 119, 182, .18); }
+#auth-gate .switch-label { color: #03045e; }
+#auth-gate .switch-hint { color: #023e8a; }
+#auth-gate .switch { background: rgba(2, 62, 138, .16); border-color: rgba(0, 119, 182, .30); }
+#auth-gate .switch-knob { background: #023e8a; }
+#auth-gate .switch.on { background: #0077b6; border-color: #0077b6; }
+#auth-gate .switch.on .switch-knob { background: #ffffff; }
+
+/* 보조 링크 */
+#auth-gate .auth-links { color: #023e8a; }
+#auth-gate .link-btn { color: #0077b6; }
+#auth-gate .link-btn:active { color: #023e8a; }
+@media (hover: hover) { #auth-gate .link-btn:hover { color: #023e8a; } }
+#auth-gate .login-foot { color: #023e8a; }
+
+/* 안내 칩 · 약관 박스 */
+#auth-gate .login-chip { background: rgba(255, 255, 255, .74); border-color: rgba(0, 119, 182, .25); color: #023e8a; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#auth-gate .login-legal { background: rgba(255, 255, 255, .82); border-color: rgba(0, 119, 182, .22); box-shadow: 0 8px 22px rgba(2, 62, 138, .08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#auth-gate .login-legal-links a { color: #023e8a; }
+#auth-gate .login-legal-links a:active { color: #0077b6; }
+#auth-gate .login-legal-note { color: #023e8a; opacity: .9; }
+
+/* 계정 만들기 · 온보딩 */
+#auth-gate .ob-title { color: #03045e; }
+#auth-gate .ob-back { color: #023e8a; }
+#auth-gate .ob-sub, #auth-gate .ob-foot, #auth-gate .ob-neutral { color: #023e8a; }
+#auth-gate .ob-steps i { background: rgba(0, 119, 182, .26); }
+#auth-gate .ob-steps i.on { background: #0077b6; }
+#auth-gate .onboard::before { background: radial-gradient(circle at 30% 30%, rgba(0, 119, 182, .16), transparent 70%); }
+#auth-gate .onboard::after { background: radial-gradient(circle at 60% 40%, rgba(0, 119, 182, .11), transparent 72%); }
+#auth-gate .ob-card { background: rgba(255, 255, 255, .94); border-color: rgba(0, 119, 182, .20); }
+#auth-gate .ob-account { background: #ffffff; border-color: rgba(0, 119, 182, .22); color: #023e8a; }
+#auth-gate .icon-opt { background: #f0fbfe; border-color: rgba(0, 119, 182, .22); }
+#auth-gate .ob-tab { background: #f0fbfe; border-color: rgba(0, 119, 182, .22); color: #023e8a; }
+#auth-gate .ob-tab.active { background: #0077b6; border-color: #0077b6; color: #ffffff; }
+#auth-gate .consent-box { background: rgba(173, 232, 244, .26); border-color: rgba(0, 119, 182, .26); }
+#auth-gate .consent-row { background: #ffffff; border-color: rgba(0, 119, 182, .20); }
+#auth-gate .consent-link { color: #0077b6; }
+#auth-gate .ob-legal a { color: #023e8a; }
+#auth-gate .field-label, #auth-gate .field-hint { color: #023e8a; }
+#auth-gate .auth-msg.info { background: #d5f2f9; color: #03045e; border-color: rgba(0, 119, 182, .30); }
+#auth-gate .gate-title { color: #03045e; }
+#auth-gate .gate-text { color: #023e8a; }
+#auth-gate .gate-email { background: #f0fbfe; color: #03045e; }
+#auth-gate .gate-ic { background: #d5f2f9; color: #023e8a; }
+#auth-gate .btn-ghost { background: #eef9fd; color: #03045e; border-color: rgba(0, 119, 182, .24); }
+#auth-gate .btn-dashed { border-color: rgba(0, 119, 182, .45); background: rgba(255, 255, 255, .70); color: #0077b6; }
