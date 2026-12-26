@@ -533,6 +533,8 @@ main{margin:0}
 .amap-item .lbtn{height:44px; line-height:44px}
 
 .foot{text-align:center; font-size:16px; color:var(--quiet); padding:22px 0 calc(88px + env(safe-area-inset-bottom))}
+.foot-legal{display:block; margin-top:2px; font-size:14px}
+.foot-legal a{color:var(--sea); text-underline-offset:2px}
 
 /* ── 넓은 화면 ── */
 @media (min-width:880px){
@@ -1045,7 +1047,10 @@ main{margin:0}
     </div>
   </section>
 
-  <footer class="foot" id="foot" hidden>2027.01.04 – 01.07 · 후쿠오카 &amp; 유후인 3박 4일</footer>
+  <footer class="foot" id="foot" hidden>
+    <span>2027.01.04 – 01.07 · 후쿠오카 &amp; 유후인 3박 4일</span>
+    <span class="foot-legal"><a href="./privacy.html">개인정보 처리방침</a> · <a href="./terms.html">서비스 이용약관</a></span>
+  </footer>
 </main>
 
 <div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>

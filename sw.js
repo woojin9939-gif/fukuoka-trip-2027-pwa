@@ -2,7 +2,7 @@
    앱 셸(HTML·manifest·아이콘·동선 지도 4장)을 미리 캐시하고,
    images/ 와 audio/ 는 한 번 본 항목을 런타임 캐시해 오프라인에서도 동작하게 한다.
    오디오의 Range 요청도 캐시된 MP3 를 잘라 206 으로 응답한다. */
-const VERSION = 'fukuoka-trip-2027-v4';
+const VERSION = 'fukuoka-trip-2027-v5';
 const SHELL_CACHE = VERSION + '-shell';
 const IMG_CACHE = VERSION + '-images';
 const AUDIO_CACHE = VERSION + '-audio';
@@ -12,6 +12,7 @@ const PREFIX = 'fukuoka-trip-2027-';
 function abs(u){ return new URL(u, self.location.href).href; }
 const SHELL = [
   './', './index.html', './manifest.json',
+  './privacy.html', './terms.html',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './family.css', './family-integration.css', './family.js', './family-shell.js', './config.example.js',
   './images/map-day1.jpg', './images/map-day2.jpg', './images/map-day3.jpg', './images/map-day4.jpg'
@@ -106,14 +107,22 @@ async function cacheFirst(request, primaryCache){
 
 async function networkFirstNavigate(request){
   const cache = await caches.open(SHELL_CACHE);
+  let url = null;
+  try { url = new URL(request.url); } catch (e) { /* 무시 */ }
+  // 루트·index.html 로 이동할 때만 앱 셸(index.html)을 갱신한다.
+  // privacy.html·terms.html 같은 문서는 자기 주소 그대로 캐시해 오프라인에서도 그 문서를 돌려준다.
+  const isIndex = !url || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   try{
     const res = await fetch(request);
     if(res && res.status === 200){
-      cache.put(abs('./index.html'), res.clone()).catch(function(){});
+      if(isIndex) cache.put(abs('./index.html'), res.clone()).catch(function(){});
+      else cache.put(request.url, res.clone()).catch(function(){});
     }
     return res;
   }catch(err){
-    const hit = await cache.match(abs('./index.html'), {ignoreVary:true}) || await cache.match(abs('./'), {ignoreVary:true});
+    const hit = isIndex
+      ? (await cache.match(abs('./index.html'), {ignoreVary:true}) || await cache.match(abs('./'), {ignoreVary:true}))
+      : await cache.match(request.url, {ignoreVary:true});
     if(hit) return hit;
     return new Response('오프라인 상태예요. 인터넷에 연결한 뒤 다시 열어 주세요.', {
       status:503, headers:{'Content-Type':'text/html; charset=utf-8'}

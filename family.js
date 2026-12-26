@@ -70,6 +70,56 @@
   // 프로필 아이콘으로 고를 수 있는 16가지 (온보딩·내 계정 공용)
   const PROFILE_ICONS = ['😀', '😊', '😎', '🥰', '🐻', '🐰', '🐱', '🐶', '🦊', '🌻', '🌷', '🍀', '⭐', '🌈', '🎈', '🍊'];
 
+  /* ── 필수 동의 항목 (회원가입·온보딩 공용) ─────────────────────────────── */
+  // 세 항목을 모두 체크해야 계정 만들기·온보딩을 진행할 수 있습니다.
+  const CONSENT_ITEMS = [
+    { key: 'terms', label: '서비스 이용약관 동의', linkLabel: '서비스 이용약관 보기', href: './terms.html' },
+    { key: 'privacy', label: '개인정보 처리방침 및 국외 이전(Supabase·Google) 동의', linkLabel: '개인정보 처리방침 보기', href: './privacy.html' },
+    { key: 'retention', label: '게시물·첨부파일 7일 자동 삭제(고정 글 제외) 안내 확인', linkLabel: null, href: null },
+  ];
+  function emptyConsent() { return { terms: false, privacy: false, retention: false }; }
+  function allConsent(c) { return !!(c && c.terms && c.privacy && c.retention); }
+
+  function consentBlock(state, opts) {
+    const o = opts || {};
+    const baseId = o.id || 'fb-consent';
+    const rows = CONSENT_ITEMS.map((item) => {
+      const inputId = baseId + '-' + item.key;
+      const cb = el('input', { type: 'checkbox', id: inputId });
+      cb.checked = !!state[item.key];
+      cb.addEventListener('change', () => {
+        state[item.key] = cb.checked;
+        if (o.onChange) o.onChange();
+      });
+      return el('div', { class: 'consent-row' },
+        cb,
+        el('div', { class: 'consent-text' },
+          el('label', { class: 'consent-label', for: inputId },
+            el('span', { class: 'consent-req', text: '[필수]' }),
+            el('span', { text: ' ' + item.label })
+          ),
+          item.href ? el('a', { class: 'consent-link', href: item.href, target: '_blank', rel: 'noopener',
+            id: inputId + '-link', text: item.linkLabel + ' ↗' }) : null
+        )
+      );
+    });
+    return el('section', { class: 'consent-box', id: baseId, 'aria-label': '약관 및 개인정보 동의 (필수)' },
+      el('h2', { class: 'consent-title', text: '가입 전 확인 (필수)' }),
+      el('p', { class: 'consent-lead', text: '아래 세 항목을 모두 확인하고 체크해야 계속할 수 있어요.' }),
+      el('div', { class: 'consent-list' }, rows),
+      el('p', { class: 'consent-error', role: 'alert', id: baseId + '-error', hidden: !o.error, text: o.error || '' })
+    );
+  }
+
+  // 입력값을 다시 그리지 않고(비밀번호 입력 유지) 동의 오류만 표시한다
+  function setConsentError(baseId, msg) {
+    const node = document.getElementById(baseId + '-error');
+    if (!node) return;
+    node.textContent = msg;
+    node.hidden = false;
+    try { node.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ }
+  }
+
   function getAutoLoginPref() {
     try {
       const v = localStorage.getItem(AUTO_LOGIN_KEY);
@@ -1835,6 +1885,8 @@
     authInfo: null,
     lastEmail: '',
     suEmail: '', suError: null, suInfo: null,
+    suConsent: emptyConsent(), suConsentError: null,
+    onConsent: emptyConsent(), onConsentError: null,
     onName: '', onEmoji: DEFAULT_ICON, onColor: DEFAULT_COLOR,
     onFamilyMode: 'create',   // 'create' | 'join' | 'request'
     onFamilyName: '', onCode: '', onError: null, onBusy: false,
@@ -1858,6 +1910,8 @@
     app.onFamilyMode = app.urlInviteCode ? 'join' : 'create';
     app.onError = null;
     app.onBusy = false;
+    app.onConsent = emptyConsent();
+    app.onConsentError = null;
   }
 
   function render() {
@@ -1957,10 +2011,19 @@
     card.appendChild(el('div', { class: 'auth-links auth-links-signup' },
       el('span', { text: '처음이신가요?' }),
       el('button', { class: 'link-btn', id: 'fb-goto-signup', type: 'button',
-        onclick: () => { app.view = 'signup'; app.authError = null; app.authInfo = null; app.suError = null; app.suInfo = null; render(); } }, '계정 만들기')
+        onclick: () => { app.view = 'signup'; app.authError = null; app.authInfo = null; app.suError = null; app.suInfo = null; app.suConsentError = null; render(); } }, '계정 만들기')
     ));
 
-    inner.append(hero, card);
+    const legal = el('div', { class: 'login-legal', id: 'fb-login-legal' },
+      el('nav', { class: 'login-legal-links', 'aria-label': '약관 및 개인정보 안내' },
+        el('a', { href: './privacy.html', target: '_blank', rel: 'noopener', id: 'fb-legal-privacy', text: '개인정보 처리방침' }),
+        el('span', { class: 'legal-dot', 'aria-hidden': 'true', text: '·' }),
+        el('a', { href: './terms.html', target: '_blank', rel: 'noopener', id: 'fb-legal-terms', text: '서비스 이용약관' })
+      ),
+      el('p', { class: 'login-legal-note', text: 'Google 또는 이메일로 계속 진행하면 서비스 이용약관과 개인정보 처리방침을 확인·동의하는 것으로 봅니다.' })
+    );
+
+    inner.append(hero, card, legal);
     return el('div', { class: 'login' }, inner);
   }
 
@@ -1991,6 +2054,16 @@
     }));
 
     const card = el('div', { class: 'login-card' });
+    card.appendChild(consentBlock(app.suConsent, {
+      id: 'fb-su-consent', error: app.suConsentError,
+      onChange: () => {
+        if (allConsent(app.suConsent)) {
+          app.suConsentError = null;
+          const errEl = document.getElementById('fb-su-consent-error');
+          if (errEl) errEl.hidden = true;
+        }
+      },
+    }));
     card.appendChild(el('button', { class: 'btn btn-google btn-block', id: 'fb-su-google', type: 'button', onclick: onGoogleClick },
       googleLogo(19), 'Google 계정으로 계속하기'));
     card.appendChild(el('div', { class: 'divider' }, el('span', { text: '또는 이메일로' })));
@@ -2024,7 +2097,12 @@
     inner.appendChild(card);
     inner.appendChild(el('p', { class: 'ob-foot' },
       el('span', { text: '이미 계정이 있나요? ' }),
-      el('button', { class: 'link-btn', type: 'button', onclick: () => { app.view = 'login'; app.suError = null; app.suInfo = null; render(); } }, '로그인')
+      el('button', { class: 'link-btn', type: 'button', onclick: () => { app.view = 'login'; app.suError = null; app.suInfo = null; app.suConsentError = null; render(); } }, '로그인')
+    ));
+    inner.appendChild(el('p', { class: 'ob-legal' },
+      el('a', { href: './privacy.html', target: '_blank', rel: 'noopener', text: '개인정보 처리방침' }),
+      el('span', { 'aria-hidden': 'true', text: ' · ' }),
+      el('a', { href: './terms.html', target: '_blank', rel: 'noopener', text: '서비스 이용약관' })
     ));
     return el('div', { class: 'onboard' }, inner);
   }
@@ -2164,10 +2242,26 @@
     famCard.appendChild(body);
     paint();
 
-    inner.append(profileCard, famCard);
+    const consent = consentBlock(app.onConsent, {
+      id: 'fb-on-consent', error: app.onConsentError,
+      onChange: () => {
+        if (allConsent(app.onConsent)) {
+          app.onConsentError = null;
+          const errEl = document.getElementById('fb-on-consent-error');
+          if (errEl) errEl.hidden = true;
+        }
+      },
+    });
+
+    inner.append(profileCard, consent, famCard);
     inner.appendChild(el('p', { class: 'ob-foot' },
       el('span', { text: '다른 계정으로 로그인하려면 ' }),
       el('button', { class: 'link-btn', type: 'button', onclick: onSignOut }, '로그아웃')
+    ));
+    inner.appendChild(el('p', { class: 'ob-legal' },
+      el('a', { href: './privacy.html', target: '_blank', rel: 'noopener', text: '개인정보 처리방침' }),
+      el('span', { 'aria-hidden': 'true', text: ' · ' }),
+      el('a', { href: './terms.html', target: '_blank', rel: 'noopener', text: '서비스 이용약관' })
     ));
     return el('div', { class: 'onboard' }, inner);
   }
@@ -2179,6 +2273,13 @@
     const emoji = app.onEmoji || DEFAULT_ICON;
     const color = app.onColor || DEFAULT_COLOR;
     app.onError = null;
+
+    if (!allConsent(app.onConsent)) {
+      app.onConsentError = '필수 동의 항목을 모두 체크해야 계속할 수 있어요.';
+      setConsentError('fb-on-consent', app.onConsentError);
+      return;
+    }
+    app.onConsentError = null;
 
     if (!displayName) { app.onError = '이름을 입력해 주세요.'; render(); return; }
     if (app.onFamilyMode === 'create') {
@@ -2275,6 +2376,12 @@
     if (app.authBusy) return;
     app.suEmail = String(email || '').trim();
     app.suError = null; app.suInfo = null;
+    if (!allConsent(app.suConsent)) {
+      app.suConsentError = '필수 동의 항목을 모두 체크해야 계정을 만들 수 있어요.';
+      setConsentError('fb-su-consent', app.suConsentError);
+      return;
+    }
+    app.suConsentError = null;
     const e = cleanEmail(email);
     if (!isEmailShape(e)) { app.suError = '이메일 형식을 확인해 주세요.'; render(); return; }
     if (!password || String(password).length < 6) { app.suError = '비밀번호는 6자 이상이어야 해요.'; render(); return; }
@@ -2301,6 +2408,12 @@
 
   async function onGoogleClick() {
     app.authError = null; app.authInfo = null;
+    if (app.view === 'signup' && !app.me && !app.user && !allConsent(app.suConsent)) {
+      app.suConsentError = '필수 동의 항목을 모두 체크해야 계정을 만들 수 있어요.';
+      setConsentError('fb-su-consent', app.suConsentError);
+      return;
+    }
+    if (app.view === 'signup') app.suConsentError = null;
     if (app.mode === 'demo') {
       toast('체험 모드에서는 Google 로그인 대신 이메일로 계정을 만들어 주세요.', 'info');
       return;
@@ -2323,6 +2436,7 @@
     app.me = null; app.user = null; app.family = null; app.myRequest = null;
     app.view = 'login';
     app.authError = null; app.authInfo = null; app.suError = null; app.suInfo = null;
+    app.suConsent = emptyConsent(); app.suConsentError = null;
     app.folderId = null; app.filterMember = 'all'; app.filterType = 'all'; app.search = '';
     app.members = []; app.folders = []; app.posts = []; app.invites = []; app.joinRequests = [];
     resetOnboardingForm();
@@ -2343,6 +2457,8 @@
       app.myRequest = null;
       app.authError = null; app.authInfo = null; app.authBusy = false;
       app.suError = null; app.suInfo = null;
+      app.suConsent = emptyConsent(); app.suConsentError = null;
+      app.onConsent = emptyConsent(); app.onConsentError = null;
       app.onBusy = false; app.onError = null;
       app.view = 'login';
       app.urlInviteCode = '';
@@ -2902,6 +3018,20 @@
   }
 
   async function togglePin(post) {
+    if (post.pinned) {
+      const created = Date.parse(post.created_at || '');
+      const ageDays = Number.isFinite(created) ? Math.floor((Date.now() - created) / DAY_MS) : -1;
+      const extra = ageDays >= RETENTION_DAYS
+        ? ' 이 글은 이미 올린 지 ' + ageDays + '일이 지났지만, 고정을 풀면 그 시점부터 새로 ' + RETENTION_DAYS + '일이 주어져요.'
+        : '';
+      const ok = await askConfirm({
+        title: '고정을 풀까요?',
+        message: '고정을 풀면 이 글과 첨부파일은 자동 삭제 대상이 돼요. 고정을 푼 지 ' + RETENTION_DAYS + '일 뒤 자동으로 삭제되며, 삭제된 글과 파일은 되돌릴 수 없어요.' + extra,
+        okLabel: '고정 풀기',
+        danger: false,
+      });
+      if (!ok) return;
+    }
     try {
       await app.store.updatePost(post.id, { pinned: !post.pinned });
       toast(post.pinned
@@ -3102,8 +3232,8 @@
     if (subCount) extras.push('하위 폴더 ' + subCount + '개');
     const ok = await askConfirm({
       title: '‘' + folder.name + '’ 폴더를 삭제할까요?',
-      message: extras.length ? ('안에 있는 ' + extras.join(', ') + '도 함께 삭제돼요. 되돌릴 수 없어요.') : '빈 폴더예요. 삭제할까요?',
-      okLabel: '삭제',
+      message: extras.length ? ('안에 있는 ' + extras.join(', ') + '(첨부파일 포함)도 함께 삭제돼요. 되돌릴 수 없어요.') : '빈 폴더예요. 삭제할까요?',
+      okLabel: '폴더 삭제',
     });
     if (!ok) return;
     try {
@@ -3115,10 +3245,14 @@
   }
 
   async function deletePostFlow(post) {
+    const attCount = (post.attachments || []).length;
+    const what = '이 글' + (attCount ? '과 첨부파일 ' + attCount + '개' : '');
     const ok = await askConfirm({
       title: '이 글을 삭제할까요?',
-      message: '올린 사진·파일도 함께 지워지고 되돌릴 수 없어요.',
-      okLabel: '삭제',
+      message: what + '가 영구적으로 삭제되고 되돌릴 수 없어요.'
+        + (attCount ? ' 올린 사진·파일도 함께 지워져요.' : '')
+        + (post.pinned ? ' 고정된 글도 함께 삭제돼요.' : ''),
+      okLabel: '영구 삭제',
     });
     if (!ok) return;
     try {
@@ -3174,6 +3308,23 @@
       existingList
     );
 
+    // 파일·미디어 업로드 전 확인 (파일을 추가했을 때만 표시·필수)
+    const uploadConfirm = el('input', { type: 'checkbox', id: 'fb-upload-confirm' });
+    const uploadConfirmBox = el('label', { class: 'upload-confirm', id: 'fb-upload-confirm-box', for: 'fb-upload-confirm', hidden: true },
+      uploadConfirm,
+      el('span', { class: 'upload-confirm-text' },
+        el('b', { class: 'upload-confirm-title', text: '파일 업로드 전 확인 (필수)' }),
+        el('span', { class: 'upload-confirm-line', text: '① 올리는 파일은 같은 가족 공간 구성원에게만 공개돼요.' }),
+        el('span', { class: 'upload-confirm-line', text: '② 주민등록번호·비밀번호 등 민감한 개인정보가 담긴 파일은 올리지 마세요.' }),
+        el('span', { class: 'upload-confirm-line', text: '③ 고정하지 않으면 ' + RETENTION_DAYS + '일 뒤 자동 삭제돼요.' }),
+        el('span', { class: 'upload-confirm-line', text: '④ 파일 1개당 최대 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요.' })
+      )
+    );
+    uploadConfirm.addEventListener('change', () => {
+      if (uploadConfirm.checked) uploadConfirmBox.classList.remove('needs-check');
+    });
+    const removedNote = el('p', { class: 'composer-removed-note', id: 'fb-composer-removed-note', role: 'status', hidden: true });
+
     const errorBox = el('p', { class: 'form-error', role: 'alert', hidden: true });
     const progressBar = el('i');
     const progressText = el('span', { class: 'progress-text' });
@@ -3190,7 +3341,10 @@
 
     const composerNote = el('p', { class: 'composer-note', id: 'fb-composer-note' },
       icon('clock', 13),
-      el('span', { text: '고정하지 않은 글·파일은 ' + RETENTION_DAYS + '일 후 자동 삭제돼요 · 파일 1개 최대 ' + MAX_FILE_MB + 'MB' })
+      el('span', { text: '고정하지 않은 글·파일은 ' + RETENTION_DAYS + '일 후 자동 삭제돼요 · 파일 1개 최대 ' + MAX_FILE_MB + 'MB · ' }),
+      el('a', { href: './privacy.html', target: '_blank', rel: 'noopener', text: '개인정보 처리방침' }),
+      el('span', { text: ' · ' }),
+      el('a', { href: './terms.html', target: '_blank', rel: 'noopener', text: '이용약관' })
     );
 
     const submitBtn = el('button', { class: 'btn btn-primary', type: 'button' }, isEdit ? '저장' : '올리기');
@@ -3203,7 +3357,9 @@
       addFilesBtn,
       fileInput,
       pendingList,
+      uploadConfirmBox,
       existingWrap,
+      removedNote,
       pinRow,
       composerNote,
       errorBox,
@@ -3243,6 +3399,7 @@
     function addFiles(files) {
       if (busy) return;
       const tooBig = [];
+      let added = 0;
       files.forEach((f) => {
         if (f.size > MAX_FILE_BYTES) { tooBig.push(f.name || '파일'); return; }
         const kind = kindOfFile(f);
@@ -3250,7 +3407,13 @@
           key: uid('u'), file: f,
           url: kind === 'image' ? URL.createObjectURL(f) : null,
         });
+        added += 1;
       });
+      if (added > 0) {
+        // 새 파일을 추가하면 업로드 확인 체크를 다시 해제
+        uploadConfirm.checked = false;
+        uploadConfirmBox.classList.remove('needs-check');
+      }
       if (tooBig.length) {
         const msg = '파일이 너무 커요. 1개 최대 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요: '
           + tooBig.slice(0, 2).join(', ') + (tooBig.length > 2 ? ' 외' : '');
@@ -3289,6 +3452,11 @@
           }, icon('x', 15))
         );
       }));
+      uploadConfirmBox.hidden = pending.length === 0;
+      if (pending.length === 0) {
+        uploadConfirm.checked = false;
+        uploadConfirmBox.classList.remove('needs-check');
+      }
     }
 
     function renderExisting() {
@@ -3315,6 +3483,10 @@
         );
       }));
       existingWrap.hidden = existing.length === 0;
+      removedNote.hidden = removedExisting.size === 0;
+      if (removedExisting.size) {
+        removedNote.textContent = '저장하면 뺀 첨부 ' + removedExisting.size + '개가 영구 삭제돼요. (취소하면 삭제되지 않아요)';
+      }
     }
 
     function setBusy(v) {
@@ -3327,6 +3499,7 @@
       titleInput.disabled = v;
       bodyInput.disabled = v;
       if (pinCheck) pinCheck.disabled = v;
+      uploadConfirm.disabled = v;
       submitBtn.textContent = v ? '올리는 중…' : (isEdit || createdInThisSheet ? '저장' : '올리기');
       renderPending();
       renderExisting();
@@ -3342,6 +3515,12 @@
       if (!folder_id) { showError('폴더를 선택해 주세요.'); return; }
       if (!title && !body && pending.length === 0 && existing.length === 0) {
         showError('제목이나 내용, 또는 올릴 파일을 하나 이상 넣어 주세요.');
+        return;
+      }
+      if (pending.length > 0 && !uploadConfirm.checked) {
+        uploadConfirmBox.classList.add('needs-check');
+        showError('파일을 올리려면 ‘파일 업로드 전 확인 (필수)’ 항목에 체크해 주세요. (공개 범위 · 민감정보 금지 · ' + RETENTION_DAYS + '일 자동 삭제 · ' + MAX_FILE_MB + 'MB 제한)');
+        try { uploadConfirmBox.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ }
         return;
       }
 
@@ -3548,6 +3727,15 @@
     } else {
       content.push(el('p', { class: 'sheet-note', text: '가족 초대와 관리는 관리자만 할 수 있어요.' }));
     }
+    content.push(el('section', { class: 'account-legal', id: 'fb-acc-legal' },
+      el('h3', { class: 'account-legal-title', text: '약관 및 개인정보' }),
+      el('nav', { class: 'account-legal-links', 'aria-label': '약관 및 개인정보 안내' },
+        el('a', { class: 'account-legal-link', id: 'fb-acc-privacy', href: './privacy.html', target: '_blank', rel: 'noopener', text: '개인정보 처리방침 ↗' }),
+        el('a', { class: 'account-legal-link', id: 'fb-acc-terms', href: './terms.html', target: '_blank', rel: 'noopener', text: '서비스 이용약관 ↗' })
+      ),
+      el('p', { class: 'account-legal-note', text: '계정·데이터 삭제(탈퇴)나 가족 공간 나가기를 원하시면 아래 이메일로 요청해 주세요. 본인 확인 후 지체 없이 처리해 드려요.' }),
+      el('a', { class: 'account-legal-mail', id: 'fb-acc-mail', href: 'mailto:mailgirl83@gmail.com?subject=' + encodeURIComponent('가족 보드 계정·데이터 삭제 요청'), text: 'mailgirl83@gmail.com' })
+    ));
     content.push(el('button', { class: 'btn btn-ghost btn-block btn-logout', id: 'fb-acc-logout', type: 'button', onclick: () => { closeSheet(); onSignOut(); } }, icon('logout', 18), '로그아웃'));
     openSheet({ title: '내 계정', subtitle: '프로필과 가족 공간, 로그인 설정을 관리해요.', content });
   }
@@ -3589,7 +3777,7 @@
         el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => copyText(inv.code, '초대 코드를 복사했어요.') }, icon('copy', 15), '코드 복사'),
         el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => copyText(link, '초대 링크를 복사했어요.') }, icon('link', 15), '링크 복사')
       ),
-      el('p', { class: 'invite-meta', text: inviteMetaText(inv) + ' · 이 링크로 가입하면 바로 이 가족 공간에 들어와요.' })
+      el('p', { class: 'invite-meta', text: inviteMetaText(inv) + ' · 이 링크를 받은(아는) 사람은 누구나 이 가족 공간에 바로 참여할 수 있어요.' })
     );
   }
 
@@ -3696,16 +3884,24 @@
     );
     const createBtn = el('button', { class: 'btn btn-primary', id: 'fb-invite-create', type: 'button' }, icon('plus', 17), '초대 코드 만들기');
     createBtn.addEventListener('click', async () => {
-      createBtn.disabled = true;
+      const role = roleSelect.value;
+      const ok = await askConfirm({
+        title: '초대 코드를 만들까요?',
+        message: '초대 코드와 링크는 7일 동안 유효해요. 링크를 받은 사람은 누구나 계정으로 이 가족 공간에 바로 참여할 수 있으니 신뢰하는 가족에게만 공유해 주세요. 초대 목록에서 언제든 취소할 수 있어요.',
+        okLabel: '초대 코드 만들기',
+        cancelLabel: '취소',
+        danger: false,
+      });
+      if (!ok) { await openInviteSheet({}); return; }
       try {
-        const inv = await app.store.createInvite({ role: roleSelect.value, max_uses: 1, days: 7 });
+        const inv = await app.store.createInvite({ role: role, max_uses: 1, days: 7 });
         app.lastInviteCode = inv.code;
         toast('초대 코드를 만들었어요.', 'ok');
         await openInviteSheet({ highlight: inv.code });
       } catch (err) {
         console.error(err);
-        createBtn.disabled = false;
         toast(friendlyError(err), 'error');
+        await openInviteSheet({});
       }
     });
     body.push(el('div', { class: 'invite-create-row' }, roleSelect, createBtn));
@@ -3814,9 +4010,9 @@
 
   async function deleteMemberFlow(m) {
     const ok = await askConfirm({
-      title: '‘' + m.display_name + '’ 가족을 명단에서 뺄까요?',
-      message: '명단에서 빼면 그 계정으로는 더 이상 이 가족 공간에 들어올 수 없어요. 이 가족이 올린 글·폴더가 있으면 먼저 정리해야 뺄 수 있어요.',
-      okLabel: '명단에서 빼기',
+      title: '‘' + m.display_name + '’ 님을 가족에서 내보낼까요?',
+      message: '명단에서 빼면 그 계정으로는 더 이상 이 가족 공간에 들어올 수 없어요. 이 가족이 올린 글·폴더가 있으면 먼저 정리해야 내보낼 수 있어요.',
+      okLabel: '구성원 내보내기',
     });
     if (!ok) return;
     try {
