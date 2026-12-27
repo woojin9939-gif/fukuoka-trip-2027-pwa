@@ -45,7 +45,9 @@ html.fb-sheet-open, html.fb-lb-open{overflow:hidden !important;}
 /* ── 3. '가족' 탭 패널 ── */
 /* v12: 가족 탭에서도 탭 바 뒤에 불투명한 띠를 두지 않는다 — 보드의 카드·사진이
    떠 있는 화이트 Liquid Glass 알약 뒤로 그대로 지나가며 유리를 물들인다. */
-.panel-family{padding:calc(var(--tabsh, 62px) + 8px) 0 calc(24px + env(safe-area-inset-bottom)); max-width:none; animation:none;}
+/* v15: 탭 바가 화면 아래(GlassTabBar)로 갔다 — 가족 보드는 위 여백 없이 꼭대기에서 시작하고,
+   아래로는 떠 있는 바(62px + 아래 여백)를 완전히 비켜나는 스크롤 여유(96px + safe-area)를 둔다. */
+.panel-family{padding:0 0 calc(96px + env(safe-area-inset-bottom)); max-width:none; animation:none;}
 #family-panel[hidden]{display:none !important;}
 /* 🌊 가족 탭은 자체 스크롤 레이어(position:fixed)로 띄운다 — 문서(히어로)는 스크롤되지 않으므로
    보드를 어떻게 밀어도 표지(히어로)가 다시 나타나지 않는다(v10). */
@@ -54,14 +56,14 @@ html[data-tab="family"] body{overflow:hidden;}
 html[data-tab="family"] .panel-family{position:fixed; inset:0; z-index:20; overflow-y:auto; overflow-x:hidden;
   -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; background:var(--paper);
   /* 자체 스크롤 레이어에서는 sticky top 이 패널의 padding-top 만큼 더 밀리므로 위 여백을 0으로 두고
-     보드 머리글(.app-head)이 탭 바 바로 아래(top:--tabsh)에 붙는다. 탭 바 위쪽은 탭 바 배경이 덮는다. */
+     보드 머리글(.app-head)이 이 스크롤 레이어의 꼭대기(top:0)에 붙는다(v15 — 위쪽 탭 바 없음). */
   padding-top:0;}
 #family-view{position:relative;}
 #family-panel .fb-scope .boot{min-height:60svh;}
-/* 탭 바(고정, 약 62px) 아래로 가족 보드 머리글이 붙는다 */
-#family-panel .fb-scope .app-head{top:var(--tabsh, 62px); z-index:30;}
-/* 자체 스크롤 레이어에서는 머리글이 흐름 첫 자리에서 바로 탭 바 아래에 서도록 보드 위쪽을 그만큼 띄운다 */
-html[data-tab="family"] .panel-family .board{padding-top:var(--tabsh, 62px);}
+/* v15: 위쪽 탭 바가 사라져 보드 머리글이 스크롤 레이어 꼭대기에 붙는다 */
+#family-panel .fb-scope .app-head{top:0; z-index:30;}
+/* v15: 머리글이 흐름 첫 자리에서 바로 꼭대기에 서므로 보드 위쪽 여백은 없다 */
+html[data-tab="family"] .panel-family .board{padding-top:0;}
 /* 보드 영역은 두 번 누르기(새 글 쓰기)를 위해 더블탭 확대를 막는다 */
 #family-panel .fb-scope .board, #family-panel .fb-scope .board *{touch-action:manipulation;}
 

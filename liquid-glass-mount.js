@@ -1,21 +1,26 @@
-/* liquid-glass-mount.js — v13 (후쿠오카·유후인 PWA)
+/* liquid-glass-mount.js — v15 (후쿠오카·유후인 PWA)
    The verbatim WebGL2 Liquid Glass engine (vendor/liquid-glass → liquid-glass-engine.js,
    MIT, bilalgursen/liquid-glass @ 2107a389cc0afecacc98e94c3ebb935123eea4d9) draws every
-   glass surface on the page. This file is only a thin vanilla-DOM adapter: it gives the
-   engine host elements, a GlassLens per host (measured like upstream glass-layer.tsx), and
-   a page snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
+   glass surface on the page. This file is the vanilla-DOM adapter: it gives the engine host
+   elements, a GlassLens per host (measured like upstream glass-layer.tsx), and a page
+   snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
 
-   Hosts (webgl is opt-in per host through SPECS):
-     • .tabs                top menu bar            hybrid frosted face (forced light: white glass, #03045e ink)
-     • .tab-glass-pill      active tab lens         liquid clear lens (#ffffff tint, bend + rim)
-     • #tabMoreMenu         더보기 popover           hybrid frosted face
-     • .lb-*.lg-clear       lightbox controls       liquid clear glass over the photo
+   Hosts:
+     • .tabs + its lifted lens  v15 GlassTabBar — bottom floating bar (hybrid frosted face,
+                                forced light) + frosted lens with refraction.tab (see below)
+     • #tabMoreMenu             더보기 popover           hybrid frosted face
+     • .lb-*.lg-clear           lightbox controls       liquid clear glass over the photo
      • #auth-gate .login-card / .ob-card            frosted face over #ade8f4
 
+   v15 GlassTabBar (ported from bilalgursen/liquid-glass `tab-bar.json`, MIT — the verbatim
+   sources sit in vendor/liquid-glass/tab-bar/): motion constants & springs from
+   glass-tab-bar-motion.ts (unzoid/liquid-glass MIT), label picture from glass-lens.tsx
+   (paintOptions), the lens view from glass-tab-bar.tsx, host-stretch from glass-layer.tsx.
+
    Fallback: when WebGL2 is unavailable, the context is lost, or
-   `prefers-reduced-transparency: reduce` is on, nothing is mounted and the v12 CSS glass
-   stays as it was. A host only switches to the engine glass once its first frame is drawn
-   (`data-glass-ready`), and switches back in `lost()`. */
+   `prefers-reduced-transparency: reduce` is on, nothing is mounted and the CSS frosted
+   glass stays as it was. A host only switches to the engine glass once its first frame is
+   drawn (`data-glass-ready`), and switches back in `lost()`. */
 (function () {
   'use strict';
   var LG = window.LiquidGlass;
@@ -81,11 +86,9 @@
   }
 
   // ── which hosts get the WebGL2 engine glass ─────────────────────────────────────────────
+  // (v15: the tab bar `.tabs` and its lifted lens are mounted by attachTabBar below — the
+  //  GlassTabBar port — not through this list.)
   var SPECS = [
-    // Top floating menu bar — hybrid frosted face, forced light (white glass, #03045e ink in every theme)
-    { key: 'bar', sel: '.tabs', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, flash: 0.25, pointerLight: false, swell: false },
-    // Active tab pill — the kit's own liquid lens (clear, bent at the rim); bends the page behind the bar
-    { key: 'pill', sel: '.tab-glass-pill', surface: 'liquid', forceTint: '#ffffff', pointerLight: false, swell: false, skipAncestor: '.tabs' },
     // 더보기 popover — hybrid frosted face
     { key: 'more', sel: '#tabMoreMenu', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, pointerLight: false, swell: false },
     // Lightbox controls (trip + family) — liquid clear glass over the media
@@ -135,6 +138,7 @@
     var state = {
       w: 0, h: 0, corner: null, corners: null, surface: [1, 1, 1], tc: [1, 1, 1], darkGlass: false,
       padX: 0, padTop: 0, padBottom: 0, unit: 1, face: null, own: 0.6,
+      pull: { sx: 1, sy: 1 }, stretchRoom: 0, undo: '',
       page: { canvas: doc.createElement('canvas'), ctx: null, key: '', sig: '', fill: '', notes: [], stale: true, valid: false },
       ready: false, frames: 0, snaps: 0
     };
@@ -179,7 +183,9 @@
       if (state.face && spec.veil) state.face.tint = { color: [1, 1, 1], alpha: spec.veil };
       // room around the glass in its canvas (GlassLayer: no droplets, no pull/stretch)
       var faceRoom = state.face ? Math.ceil(2.5 * Math.max(FROSTED.frost, state.face.frost == null ? 0 : state.face.frost, state.face.shadow.sigma)) + 2 : 0;
-      var padX = Math.max(8, faceRoom, 2);
+      // v15: room for the stretch GlassTabBar's bar makes when pulled past an end (glass-layer.tsx `most`).
+      var stretchPad = spec.stretch ? Math.ceil((w / 2) * spec.stretch + 2) : 0;
+      var padX = Math.max(8, faceRoom, stretchPad, 2);
       var above = Math.max(10, faceRoom, 2);
       var softly = spec.swell ? 34 : 34 * 0.6;
       var below = (22 * 0.5 * 1.6 + softly * 1.5) / LG.DESIGN_HEIGHT;
@@ -244,6 +250,16 @@
         var rect = host.getBoundingClientRect();
         if (face && face.kitLight !== undefined) face.kitLight = state.own;
         var padX = state.padX, padTop = state.padTop, padBottom = state.padBottom;
+        /* v15: GlassTabBar's bar stretches with its host (scale on the host while pulled, and the small
+           swell under a press). As in glass-layer.tsx, that stretch is undone on this canvas and the body
+           drawn stretched instead: it stays a pill with round ends, and bends what really lies behind it. */
+        var pull = state.pull || { sx: 1, sy: 1 };
+        var psx = pull.sx, psy = pull.sy;
+        var undo = psx === 1 && psy === 1 ? '' : (1 / psx).toFixed(6) + ' ' + (1 / psy).toFixed(6);
+        if (undo !== state.undo) {
+          if (undo) canvas.style.transformOrigin = (padX + w / 2) + 'px ' + (padTop + h / 2) + 'px';
+          canvas.style.scale = state.undo = undo;
+        }
         return {
           left: -padX - host.clientLeft,
           top: -padTop - host.clientTop,
@@ -252,8 +268,8 @@
           unit: unit,
           cx: padX + w / 2,
           cy: padTop + h / 2,
-          hx: w / 2,
-          hy: h / 2,
+          hx: (w / 2) * psx,
+          hy: (h / 2) * psy,
           radius: radius,
           corners: state.corners || undefined,
           bodyX: 0,
@@ -347,9 +363,11 @@
     if (!engine) { mounted = false; return; }
     mounted = true;
     scan();
+    attachTabBar(engine);
   }
 
   function unmountAll() {
+    detachTabBar();
     mounted = false;
     for (var i = 0; i < instances.length; i++) { try { instances[i].destroy(); } catch (e) {} }
     instances = [];
@@ -377,9 +395,10 @@
   }
 
   function refresh() {
-    if (!mounted) { mountAll(); return; }
+    if (!mounted) { mountAll(); tabBarSync(); return; }
     scan();
     for (var i = 0; i < instances.length; i++) { instances[i].state.page.stale = true; instances[i].view.dirty = true; }
+    if (tb) { tb.view.dirty = true; if (tb.now) { tb.view.repaint = true; } }
     if (engine) engine.wake();
   }
 
@@ -452,23 +471,870 @@
   }
 
   function init() {
-    if (!canRun()) return;
+    if (!canRun()) { tabBarSync(); return; }
     mountAll();
     if (mounted) watchDom();
+    tabBarSync();
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    window.addEventListener('resize', function () { refresh(); nudge('all', 320); }, { passive: true });
+    window.addEventListener('resize', function () { refresh(); nudge('all', 320); tabBarSync(); }, { passive: true });
     doc.addEventListener('visibilitychange', function () { if (!doc.hidden) refresh(); });
     if (doc.fonts && doc.fonts.ready) { try { doc.fonts.ready.then(function () { refresh(); }); } catch (e) {} }
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-reduced-transparency: reduce)');
       var onMq = function () {
-        if (mq.matches) unmountAll();
-        else { mounted = false; mountAll(); }
+        if (mq.matches) { unmountAll(); tabBarSync(); }
+        else { mounted = false; mountAll(); tabBarSync(); }
       };
       if (mq.addEventListener) mq.addEventListener('change', onMq);
       else if (mq.addListener) mq.addListener(onMq);
     }
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  // v15 · GlassTabBar — ported from bilalgursen/liquid-glass `tab-bar.json` (MIT)
+  //   https://liquidglass.onemorethink.dev/r/tab-bar.json  ·  vendor/liquid-glass/tab-bar/
+  //   · glass-tab-bar-motion.ts → TAB_BAR, weigh, step, soft, createFlex, createTabBarMotion
+  //   · glass-lens.tsx          → paintOptions / drawSvg (labels picture in the accent colour)
+  //   · glass-tab-bar.tsx       → lens GlassView (refraction.tab + frosted face), page & label
+  //                               pictures, press / drag / release, arrow keys, engine.drive loop
+  //   · glass-layer.tsx         → stretchGlass (the bar view undoes the host stretch on canvas)
+  // The motion numbers and laws are moerat's Liquid Glass (unzoid/liquid-glass, MIT).
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+
+  var TAB_BAR = {
+    settle: { response: 0.4, damping: 0.85 },
+    follow: { response: 0.2, damping: 0.85 },
+    size: { response: 0.25, damping: 1 },
+    lift: 16,
+    magnify: 0.16,
+    rise: { response: 0.25, damping: 1 },
+    fade: { response: 0.4, damping: 1 },
+    hang: 0.22,
+    near: 8,
+    pull: 32
+  };
+  var TAB_PILL_OVER = 4;                          // the pill reaches this far past its tab at each side (px)
+  var TAB_STRETCH = 0.18;                         // the bar's canvas keeps room for this much stretch
+  var TAB_ROOM = 40;                              // the page is pictured this far round the lens's canvas (px)
+  var TAB_PAD = { x: 32, top: 20, bottom: 44 };   // the lens's canvas past the bar: sides, above, below
+  var TAB_COVERS = 0.25;                          // from here on the lens covers what is under it
+  var TAB_FLASH = 0.25;                           // this much of a button's light under a press on the bar
+  var TAB_SHADE = (80 * 1.35) / 120;              // the lens shaded as GlassLens is when open
+  var TAB_BAR_SPEC = { key: 'bar', sel: '.tabs', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, flash: TAB_FLASH, pointerLight: false, swell: false, stretch: TAB_STRETCH };
+
+  /** The bar's swell and pull, by its size: longer bars swell less, taller ones are heavier. (glass-tab-bar-motion.ts) */
+  function tabWeigh(w, h) {
+    var long = Math.max(w, h);
+    var small = long < 120;
+    var t = small ? 0 : clamp((Math.min(w, h) - 44) / 116);
+    var s = small ? 0 : clamp((long - 44) / 116);
+    return {
+      scale: long > 0 ? 1 + (16 - 12 * t) / long : 1,
+      threshold: small ? 2000 : 6000 + 18000 * t,
+      hold: { response: 0.262 + 0.052 * s, damping: 0.625 },
+      release: { response: 0.4 - 0.04 * s, damping: 0.375 + 0.225 * s }
+    };
+  }
+  function tabSpring(x) { return { x: x || 0, v: 0 }; }
+  /** `unit`: how many px one of the spring's own units is on screen. Within a hundredth of a px, and nearly still, it rests. */
+  function tabStep(s, target, period, dt, unit) {
+    if (unit === undefined) unit = 1;
+    var moving = LG.stepSpring(s, target, { omega: (2 * Math.PI) / period.response, zeta: period.damping }, dt);
+    if (!moving || Math.abs(s.x - target) * unit >= 0.01 || Math.abs(s.v) * unit >= 0.2) return moving;
+    s.x = target; s.v = 0;
+    return false;
+  }
+  /** Past `low` and `high` a value goes on only a little further, and ever less. */
+  function tabSoft(x, low, high) {
+    var edge = clamp(x, low, high);
+    var tail = (high - low) / 3;
+    return tail > 0 ? edge + tail * Math.tanh((0.55 * (x - edge)) / tail) : edge;
+  }
+  /** The lens gives way to its own speed: speeding up it lengthens and thins, slowing down it gathers. */
+  function createTabFlex() {
+    var width = tabSpring(1);
+    var height = tabSpring(1);
+    var drift = tabSpring();
+    var at = null;
+    var speed = 0;
+    var change = 0;
+    var sampled = false;
+    var since = 0;
+    var to = { w: 1, h: 1, x: 0, by: { response: 0.444, damping: 0.56 } };
+    var reset = function () {
+      at = null; sampled = false; speed = change = since = 0;
+      width.x = height.x = 1;
+      drift.x = width.v = height.v = drift.v = 0;
+      to = { w: 1, h: 1, x: 0, by: to.by };
+    };
+    return {
+      width: width, height: height, drift: drift, reset: reset,
+      step: function (dt, x, w, h) {
+        since += dt;
+        var drawn = x + drift.x * width.x;
+        if (at === null || since > 0.05 + 1e-9) {
+          sampled = false; at = drawn; speed = change = since = 0;
+        } else if (since >= 0.4 / 120) {
+          var next = at + 0.3 * (drawn - at);
+          var weight = sampled ? 0.3 : 1;
+          var now = speed + weight * ((next - at) / since - speed);
+          change += weight * ((Math.abs(now) - Math.abs(speed)) / since - change);
+          speed = now; at = next; sampled = true; since = 0;
+        }
+        var a = tabStep(width, to.w, to.by, dt, w);
+        var b = tabStep(height, to.h, to.by, dt, h);
+        var c = tabStep(drift, to.x, to.by, dt);
+        var t = clamp((Math.min(w, h) - 37) / 33);
+        var room = 10 + 90 * t;
+        var low = 0.9 - 0.15 * t;
+        var high = 1.1 + 0.05 * t;
+        var push = Math.abs(change) < 0.001 ? 0 : change / (2000 + 500 * t);
+        var widest = Math.min(high, 1 + room / w);
+        var thinnest = Math.max(low, 1 - room / h);
+        var sx = tabSoft(1 + push * (widest - 1), Math.max(low, 1 - room / w), widest);
+        var sy = tabSoft(1 + push * (thinnest - 1), thinnest, Math.min(high, 1 + room / h));
+        to = { w: sx, h: sy, x: (((1 - sx) * w) / 2) * (speed < -0.001 ? -1 : 1), by: { response: 0.444 + 0.056 * t, damping: 0.56 + 0.34 * t } };
+        return a || b || c || Math.abs(sx - width.x) > 1e-4 || Math.abs(sy - height.x) > 1e-4;
+      }
+    };
+  }
+
+  /** createTabBarMotion (glass-tab-bar-motion.ts, verbatim laws & numbers). */
+  function createTabBarMotion(size, selected) {
+    var at = size;
+    var index = selected;
+    var centre = function (i) { return at.slots[i] ? at.slots[i].x : at.w / 2; };
+    var x = tabSpring(centre(index));
+    var w = tabSpring(at.slots[index] ? at.slots[index].w : at.h);
+    var goal = x.x;
+    var wide = w.x;
+    var how = TAB_BAR.settle;
+
+    // The glass going up and down.
+    var lift = tabSpring();
+    var clear = tabSpring();
+    var raised = false;
+    var raisedFor = 0;
+    var lowering = false;
+    var arriving = false;
+    var flex = createTabFlex();
+    var bending = false;
+
+    // The bar under the press.
+    var weight = tabWeigh(at.w, at.h);
+    var grow = tabSpring(1);
+    var pullX = tabSpring();
+    var pullY = tabSpring();
+    var strain = tabSpring();
+    var to = { grow: 1, x: 0, y: 0, strain: 0 };
+
+    var hold = null;
+
+    var tabAt = function (px) {
+      var inside = function (s) { return !!s && px >= s.x - s.w / 2 && px < s.x + s.w / 2; };
+      return inside(at.slots[index]) ? index : at.slots.findIndex(inside);
+    };
+    var nearest = function (px) {
+      return at.slots.reduce(function (best, s, i) { return Math.abs(s.x - px) < Math.abs(centre(best) - px) ? i : best; }, 0);
+    };
+    var travel = function (i, target, by) {
+      goal = target;
+      wide = at.slots[i] ? at.slots[i].w : wide;
+      how = by;
+    };
+    var pullTo = function (p) {
+      if (!hold) return;
+      var from = hold.from;
+      // Within the bar only a quarter of the way counts; past its edge, all of it.
+      var along = function (now, start, length) {
+        var way = now - start;
+        var inside = clamp(now, 0, length) - clamp(start, 0, length);
+        return Math.sign(way) * Math.min(TAB_BAR.pull / Math.max(1, length), (Math.abs(way) - 0.75 * Math.abs(inside)) / weight.threshold);
+      };
+      var dx = along(p.x, from.x, at.w);
+      var dy = along(p.y, from.y, at.h);
+      to = { grow: weight.scale, x: dx * at.w, y: dy * at.h, strain: Math.abs(dx) - Math.abs(dy) };
+    };
+
+    return {
+      get selected() { return index; },
+      get held() { return !!hold; },
+      get over() { return hold ? hold.over : index; },
+      layout: function (next) {
+        at = next; weight = tabWeigh(at.w, at.h);
+        if (!hold) travel(index, centre(index), TAB_BAR.settle);
+      },
+      rest: function (i) {
+        index = i; travel(i, centre(i), TAB_BAR.settle);
+        x.x = goal; w.x = wide; x.v = w.v = 0;
+      },
+      press: function (p) {
+        var i = tabAt(p.x);
+        if (i < 0 || at.slots[i].off) return false;
+        arriving = lowering = false;
+        hold = { index: i, from: p, over: i, dragged: false };
+        pullTo(p);
+        travel(i, centre(i), TAB_BAR.settle);
+        raised = true; raisedFor = 0;
+        return true;
+      },
+      move: function (p) {
+        if (!hold) return;
+        var way = p.x - hold.from.x;
+        var next = tabAt(p.x);
+        hold.over = next >= 0 ? next : nearest(p.x);
+        pullTo(p);
+        if (way === 0 && !hold.dragged) return;
+        hold.dragged = true;
+        var slot = at.slots[hold.over];
+        var half = (slot ? slot.w : wide) / 2;
+        travel(hold.over, clamp(centre(hold.index) + way, half, Math.max(half, at.w - half)), TAB_BAR.follow);
+      },
+      release: function (choose) {
+        if (!hold) return index;
+        var over = hold.over;
+        hold = null;
+        to = { grow: 1, x: 0, y: 0, strain: 0 };
+        if (choose && at.slots[over] && !at.slots[over].off) index = over;
+        travel(index, centre(index), TAB_BAR.settle);
+        arriving = Math.abs(x.x - goal) >= TAB_BAR.near;
+        lowering = !arriving;
+        return index;
+      },
+      select: function (i) {
+        if (hold || i === index) return;
+        index = i;
+        travel(i, centre(i), TAB_BAR.settle);
+      },
+      step: function (dt) {
+        var a = tabStep(x, goal, how, dt);
+        var b = tabStep(w, wide, TAB_BAR.size, dt);
+        if (arriving && Math.abs(x.x - goal) < TAB_BAR.near) { arriving = false; lowering = true; }
+        raisedFor += dt;
+        if (lowering && raisedFor >= TAB_BAR.hang) raised = lowering = false;
+        var c = tabStep(lift, raised ? 1 : 0, TAB_BAR.rise, dt, TAB_BAR.lift);
+        var d = tabStep(clear, raised ? 1 : 0, raised ? TAB_BAR.rise : TAB_BAR.fade, dt, 2);
+        var by = hold ? weight.hold : weight.release;
+        var e = tabStep(grow, to.grow, by, dt, at.w);
+        var f = tabStep(pullX, to.x, by, dt);
+        var g = tabStep(pullY, to.y, by, dt);
+        var h = tabStep(strain, to.strain, by, dt, at.w);
+        var sx = Math.max(0.01, grow.x + strain.x);
+        var sy = Math.max(0.01, grow.x - strain.x);
+        // (On until the lens has its own shape back: let go of sooner, it would snap to it.)
+        if (raised || c || d || bending) bending = flex.step(dt, at.w / 2 + pullX.x * sx + (x.x - at.w / 2) * sx, wide + (raised ? TAB_BAR.lift : 0), at.h - 8 + (raised ? TAB_BAR.lift : 0));
+        else flex.reset();
+        return {
+          bar: { x: pullX.x * sx, y: pullY.x * sy, sx: sx, sy: sy },
+          lens: { x: x.x + flex.drift.x * flex.width.x, w: (w.x + TAB_BAR.lift * lift.x) * flex.width.x, grow: TAB_BAR.lift * lift.x, sy: flex.height.x },
+          up: clamp(clear.x),
+          size: lift.x,
+          moving: a || b || c || d || e || f || g || h || bending || arriving || lowering || !!hold
+        };
+      }
+    };
+  }
+
+  // ── the labels picture (glass-lens.tsx paintOptions / drawSvg, ported) ──────────────────
+  var tabSvgCache = new WeakMap();
+  function tabDrawSvg(ctx, el, color, x, y, w, h, redraw) {
+    var byColor = tabSvgCache.get(el);
+    if (!byColor) tabSvgCache.set(el, (byColor = new Map()));
+    var img = byColor.get(color);
+    if (!img) {
+      var clone = el.cloneNode(true);
+      clone.removeAttribute('class');
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      clone.setAttribute('width', String(w));
+      clone.setAttribute('height', String(h));
+      clone.style.color = color;
+      img = new Image();
+      img.onload = redraw;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+      byColor.set(color, img);
+    }
+    if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h);
+  }
+  function tabVisibleColor(c) { return !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c); }
+  /** Paints `root` into `back` (beneath the lens) and its words & icons into `front` in the selected colour. */
+  function paintTabOptions(back, front, root, selectedColor, through, redraw) {
+    var o = root.getBoundingClientRect();
+    var range = doc.createRange();
+    var cased = function (raw, how) {
+      if (how !== 'uppercase' && how !== 'lowercase') return raw;
+      var lang;
+      try { lang = Intl.getCanonicalLocales(doc.documentElement.lang)[0]; } catch (e) {}
+      return how === 'uppercase' ? raw.toLocaleUpperCase(lang) : raw.toLocaleLowerCase(lang);
+    };
+    var walk = function (el) {
+      if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight')) return;
+      var st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden') return;
+      var r = el.getBoundingClientRect();
+      var x = r.left - o.left;
+      var y = r.top - o.top;
+      if (el instanceof SVGSVGElement) {
+        if (r.width < 1 || r.height < 1) return;
+        if (back) tabDrawSvg(back, el, through(st.color), x, y, r.width, r.height, redraw);
+        if (front) tabDrawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw);
+        return;
+      }
+      if (back && st.display !== 'contents' && r.width > 1 && r.height > 1) {
+        var fill = st.backgroundColor;
+        var bw = st.borderTopStyle === 'none' ? 0 : parseFloat(st.borderTopWidth) || 0;
+        var line = bw > 0 ? st.borderTopColor : '';
+        var radius = tabVisibleColor(fill) || tabVisibleColor(line) ? Math.min(parseFloat(st.borderTopLeftRadius) || 0, r.width / 2, r.height / 2) : 0;
+        if (tabVisibleColor(fill)) {
+          back.beginPath(); back.roundRect(x, y, r.width, r.height, radius);
+          back.fillStyle = fill; back.fill();
+        }
+        if (tabVisibleColor(line)) {
+          back.beginPath(); back.roundRect(x + bw / 2, y + bw / 2, r.width - bw, r.height - bw, Math.max(0, radius - bw / 2));
+          back.lineWidth = bw; back.strokeStyle = line; back.stroke();
+        }
+      }
+      for (var i = 0; i < el.childNodes.length; i++) {
+        var n = el.childNodes[i];
+        if (n.nodeType === 1) walk(n);
+        else if (n.nodeType === 3 && n.textContent && n.textContent.trim()) {
+          range.selectNodeContents(n);
+          var m = range.getBoundingClientRect();
+          if (m.width < 1) continue;
+          var text = cased(n.textContent.trim(), st.textTransform);
+          var list = [back, front];
+          for (var k = 0; k < list.length; k++) {
+            var c2 = list[k];
+            if (!c2) continue;
+            c2.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+            try { c2.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing; } catch (e) {}
+            c2.textAlign = 'left';
+            c2.textBaseline = 'alphabetic';
+            var mt = c2.measureText(text);
+            var asc = mt.fontBoundingBoxAscent || parseFloat(st.fontSize) * 0.8;
+            var desc = mt.fontBoundingBoxDescent || parseFloat(st.fontSize) * 0.2;
+            c2.fillStyle = c2 === back ? through(st.color) : selectedColor;
+            c2.fillText(text, m.left - o.left, m.top - o.top + (m.height - asc - desc) / 2 + asc);
+          }
+        }
+      }
+    };
+    walk(root);
+  }
+
+  // ── the tab list helpers (shared with the CSS fallback) ─────────────────────────────────
+  var tb = null;            // the attached GlassTabBar
+  var tbLensFrames = 0;
+  var tbCounters = { pageTakes: 0, labelTakes: 0 };
+
+  function tabBarEls(host) { return [].slice.call(host.querySelectorAll('.tab')); }
+  /** The chosen slot: the bar tab with aria-selected, else 더보기 while a hidden tab is active or the menu is open. */
+  function tabBarChosen(host) {
+    var els = tabBarEls(host), i;
+    var more = doc.getElementById('tabMore');
+    // While the 더보기 popover is open the selection rests on its button.
+    if (more && more.getAttribute('aria-expanded') === 'true') {
+      i = els.indexOf(more);
+      if (i >= 0) return i;
+    }
+    for (i = 0; i < els.length; i++) {
+      if (els[i].getAttribute('role') === 'tab' && els[i].getAttribute('aria-selected') === 'true') return i;
+    }
+    // A hidden tab (예약·쇼핑·맛집·체크리스트·현지 TIP) is active: its place is 더보기.
+    if (more && more.classList.contains('active')) {
+      i = els.indexOf(more);
+      if (i >= 0) return i;
+    }
+    return 0;
+  }
+  /** The resting highlight pill under slot `i` (px, from the bar's own layout — no WebGL needed). */
+  function tabBarPlace(host, pill, i) {
+    var els = tabBarEls(host);
+    var el = els[i] || els[0];
+    if (!el) return;
+    pill.style.left = (el.offsetLeft - TAB_PILL_OVER) + 'px';
+    pill.style.right = 'auto';
+    pill.style.top = TAB_PILL_OVER + 'px';
+    pill.style.bottom = 'auto';
+    pill.style.width = (el.offsetWidth + 2 * TAB_PILL_OVER) + 'px';
+    pill.style.height = (host.offsetHeight - 2 * TAB_PILL_OVER) + 'px';
+    pill.style.opacity = '1';
+  }
+  /** Called by the page whenever the chosen tab changes (showTab / moreMenu) and on resize. */
+  function tabBarSync() {
+    var host = doc.querySelector('.tabs');
+    var pill = host ? host.querySelector('.tab-glass-pill') : null;
+    if (!host || !pill) return;
+    var i = tabBarChosen(host);
+    if (tb) tb.sync(i);
+    else tabBarPlace(host, pill, i);
+  }
+
+  /** glass-layer.tsx `stretchGlass`: tell the bar's glass that its host is stretched, so it undoes it on its canvas. */
+  function tabStretchBar(inst, sx, sy, most) {
+    if (!inst || !inst.state) return;
+    var st = inst.state;
+    if (st.stretchRoom !== most) { st.stretchRoom = most; inst.view.dirty = true; }
+    st.pull = { sx: sx, sy: sy };
+    inst.view.repaint = true;
+    if (engine) engine.wake();
+  }
+
+  function attachTabBar(eng) {
+    if (tb || !eng) return tb;
+    var host = doc.querySelector('.tabs');
+    var pill = host ? host.querySelector('.tab-glass-pill') : null;
+    if (!host || !pill) return null;
+    var barInst = mountHost(host, TAB_BAR_SPEC);
+    if (!barInst) return null;
+    instances.push(barInst);
+
+    var canvas = doc.createElement('canvas');
+    canvas.className = 'lg-tab-lens';
+    canvas.setAttribute('data-lg-canvas', 'tablens');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:30;max-width:none;pointer-events:none;opacity:0;display:block';
+    host.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      try { barInst.destroy(); } catch (e) {}
+      instances.pop();
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      return null;
+    }
+
+    tbCounters = { pageTakes: 0, labelTakes: 0 };
+    var reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    var measure = function () {
+      var els = tabBarEls(host);
+      return {
+        w: host.offsetWidth, h: host.offsetHeight,
+        slots: els.map(function (el) { return { x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth + 2 * TAB_PILL_OVER, off: el.matches(':disabled, [aria-disabled="true"]') }; })
+      };
+    };
+    var chosen = function () { return tabBarChosen(host); };
+    var size = measure();
+    var motion = createTabBarMotion(size, Math.max(0, chosen()));
+    var now = null, stopDriving = null, lost = false;
+
+    // What the lens shows: the page behind the bar and the tabs, each pictured once a press.
+    var page = { canvas: doc.createElement('canvas'), stale: true };
+    var labels = { canvas: doc.createElement('canvas'), stale: true, shown: false };
+    var surface = [1, 1, 1];
+    var pillColor = '';
+    var dprNow = function () { return Math.min(window.devicePixelRatio || 1, 2); };
+    var fit = function (c, w, h) {
+      var dpr = dprNow();
+      c.width = Math.max(1, Math.round(w * dpr));
+      c.height = Math.max(1, Math.round(h * dpr));
+      var x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return x;
+    };
+    /** Where the bar rests in the window, its pull left out. */
+    var restAt = function () {
+      var r = host.getBoundingClientRect();
+      return { left: r.left + r.width / 2 - (now ? now.bar.x : 0) - size.w / 2, top: r.top + r.height / 2 - (now ? now.bar.y : 0) - size.h / 2 };
+    };
+    var takePage = function () {
+      page.stale = false;
+      tbCounters.pageTakes++;
+      var s = eng.resolveColor(LG.surfaceColorOf(host.parentElement));
+      surface = [s[0], s[1], s[2]];
+      var x = TAB_PAD.x + TAB_ROOM;
+      var y = TAB_PAD.bottom + TAB_ROOM;
+      var at = restAt();
+      var pc = fit(page.canvas, size.w + 2 * x, size.h + 2 * y);
+      pc.fillStyle = LG.rgbCss(surface);
+      pc.fillRect(0, 0, size.w + 2 * x, size.h + 2 * y);
+      LG.drawDom(pc, doc.body, {
+        origin: { left: at.left - x, top: at.top - y },
+        region: { left: at.left - x, top: at.top - y, right: at.left + size.w + x, bottom: at.top + size.h + y },
+        skip: function (el) { return el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas'); },
+        onStale: function () { page.stale = true; again(); }
+      });
+    };
+    var takeLabels = function () {
+      labels.stale = labels.shown = false;
+      tbCounters.labelTakes++;
+      var st = getComputedStyle(pill);
+      var accent = st.color;
+      pillColor = st.backgroundColor;
+      var lc = fit(labels.canvas, size.w, size.h);
+      // The tabs are read as they are laid out, not as the bar is stretched on this frame.
+      var translate = host.style.translate, scale = host.style.scale;
+      host.style.translate = host.style.scale = '';
+      paintTabOptions(lc, null, host, accent, function () { return accent; }, function () { labels.stale = true; again(); });
+      host.style.translate = translate;
+      host.style.scale = scale;
+    };
+    var again = function () {
+      if (!tb) return;
+      tb.view.repaint = true;
+      if (tb.engine) tb.engine.wake();
+    };
+
+    var clearPill = function () {
+      var names = ['left', 'right', 'top', 'bottom', 'width', 'height', 'opacity'];
+      for (var i = 0; i < names.length; i++) pill.style.removeProperty(names[i]);
+    };
+    var placeResting = function (i) {
+      var sl = size.slots[i] || size.slots[0];
+      if (!sl) return;
+      var h = size.h - 2 * TAB_PILL_OVER;
+      pill.style.left = (sl.x - sl.w / 2).toFixed(2) + 'px';
+      pill.style.right = 'auto';
+      pill.style.top = TAB_PILL_OVER + 'px';
+      pill.style.bottom = 'auto';
+      pill.style.width = sl.w.toFixed(2) + 'px';
+      pill.style.height = h.toFixed(2) + 'px';
+      pill.style.opacity = '1';
+    };
+    var pillHeight = function (f) { return (size.h - 2 * TAB_PILL_OVER + f.lens.grow) * f.lens.sy; };
+
+    var stop = function () {
+      if (stopDriving) { try { stopDriving(); } catch (e) {} stopDriving = null; }
+      now = null;
+      clearPill();
+      host.style.translate = host.style.scale = '';
+      delete host.dataset.glassMoving;
+      canvas.style.opacity = '0';
+      tabStretchBar(barInst, 1, 1, TAB_STRETCH);
+      placeResting(motion.selected);
+      if (tb) { tb.view.dirty = true; if (tb.engine) tb.engine.wake(); }
+    };
+    /** One frame of the motion, before any glass is measured or drawn. (engine.drive) */
+    var stepMotion = function (dt) {
+      var f = motion.step(dt);
+      if (!f.moving) { stop(); return false; }
+      now = f;
+      var bar = f.bar, lens = f.lens, up = f.up;
+      host.style.translate = bar.x.toFixed(3) + 'px ' + bar.y.toFixed(3) + 'px';
+      host.style.scale = bar.sx.toFixed(5) + ' ' + bar.sy.toFixed(5);
+      tabStretchBar(barInst, bar.sx, bar.sy, TAB_STRETCH);
+      var h = pillHeight(f);
+      pill.style.left = (lens.x - lens.w / 2).toFixed(2) + 'px';
+      pill.style.right = 'auto';
+      pill.style.top = ((size.h - h) / 2).toFixed(2) + 'px';
+      pill.style.bottom = 'auto';
+      pill.style.width = lens.w.toFixed(2) + 'px';
+      pill.style.height = h.toFixed(2) + 'px';
+      pill.style.opacity = (1 - up).toFixed(3);
+      canvas.style.opacity = Math.min(1, up / TAB_COVERS).toFixed(3);
+      if (up >= TAB_COVERS) host.dataset.glassMoving = ''; else delete host.dataset.glassMoving;
+      return true;
+    };
+    var run = function () {
+      if (!stopDriving) stopDriving = eng.drive(stepMotion);
+      eng.wake();
+    };
+
+    var view = {
+      canvas: canvas, ctx: ctx, dirty: false, visible: true,
+      step: function (dt, still) {
+        if (still && now) {
+          motion.release(false);
+          motion.rest(Math.max(0, chosen()));
+          stop();
+        }
+        return !!now;
+      },
+      lens: function () {
+        var f = now;
+        if (!f || f.up < 0.002) return null;
+        var bar = f.bar, lens = f.lens, up = f.up;
+        var h = pillHeight(f);
+        // Shaded as GlassLens is when open: designed for a lens 120 units tall over an option of 80.
+        var unit = (size.h - 2 * TAB_PILL_OVER) / 80;
+        var width = size.w + 2 * TAB_PAD.x;
+        var height = size.h + TAB_PAD.top + TAB_PAD.bottom;
+        var at = restAt();
+        return {
+          left: -TAB_PAD.x, top: -TAB_PAD.top, width: width, height: height, unit: unit,
+          cx: TAB_PAD.x + lens.x, cy: TAB_PAD.top + size.h / 2,
+          hx: lens.w / 2, hy: h / 2,
+          radius: 999,
+          bodyX: 0,
+          face: faceOf('frosted', lens.w, h, false),
+          bevel: 62 * TAB_SHADE,
+          shadow: 0.12,
+          shadowSoftness: 34 * TAB_SHADE,
+          shadowOffset: 22 * TAB_SHADE,
+          cursorLight: true,
+          pointerLight: true,
+          strength: Math.max(up, 1e-4),
+          color: surface,
+          surface: surface,
+          edgeClear: 0,
+          refraction: {
+            paint: function (back, front, kept) {
+              if (page.stale) takePage();
+              if (labels.stale) takeLabels();
+              back.translate(TAB_PAD.x, TAB_PAD.top);
+              var w = size.w, tall = size.h;
+              // The page and the bar's glass are not stretched with the host: undone here, as on the bar's own canvas.
+              back.save();
+              back.translate(w / 2, tall / 2);
+              back.scale(1 / bar.sx, 1 / bar.sy);
+              back.translate(-w / 2, -tall / 2);
+              back.drawImage(page.canvas, -bar.x - TAB_PAD.x - TAB_ROOM, -bar.y - TAB_PAD.bottom - TAB_ROOM, w + 2 * (TAB_PAD.x + TAB_ROOM), tall + 2 * (TAB_PAD.bottom + TAB_ROOM));
+              var glass = host.querySelector(':scope > canvas.lg-canvas');
+              if (glass && glass !== canvas && glass.width > 1) back.drawImage(LG.settled(glass), parseFloat(glass.style.left), parseFloat(glass.style.top), parseFloat(glass.style.width), parseFloat(glass.style.height));
+              back.restore();
+              if (up < 1) {
+                back.globalAlpha = 1 - up;
+                back.fillStyle = pillColor;
+                back.beginPath();
+                back.roundRect(lens.x - lens.w / 2, (tall - h) / 2, lens.w, h, Math.min(lens.w, h) / 2);
+                back.fill();
+                back.globalAlpha = 1;
+              }
+              // The labels are bent by themselves: the lens magnifies them, and not the bar.
+              if (kept && labels.shown) return 'back';
+              labels.shown = true;
+              front.translate(TAB_PAD.x, TAB_PAD.top);
+              front.drawImage(labels.canvas, 0, 0, w, tall);
+            },
+            refract: 0,
+            magnify: 0,
+            dispersion: 0,
+            tab: { lift: Math.max(up, 1e-4), size: f.size, zoom: 1 + TAB_BAR.magnify * f.size, dark: false },
+            blurCenter: 0,
+            blurEdge: 0,
+            frost: 0
+          },
+          // What the lens's rim mirrors: the page around the bar.
+          reflection: {
+            height: size.h,
+            paint: function (around, reach) {
+              var a = restAt();
+              LG.drawAround(around, doc.body, { left: a.left - TAB_PAD.x, top: a.top - TAB_PAD.top, width: width, height: height }, reach, {
+                skip: function (el) { return el === canvas || el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas'); },
+                onStale: again
+              });
+            }
+          },
+          screenX: at.left + bar.x + size.w / 2 + (lens.x - size.w / 2) * bar.sx,
+          screenY: at.top + bar.y + size.h / 2
+        };
+      },
+      drawn: function () { tbLensFrames++; },
+      lost: function () {
+        lost = true;
+        motion.release(false);
+        stop();
+      }
+    };
+
+    // ── the controller ───────────────────────────────────────────────────────────────────
+    var t = {
+      engine: eng, host: host, pill: pill, canvas: canvas, view: view, motion: motion,
+      get size() { return size; }, get now() { return now; }, get stopDriving() { return stopDriving; },
+      lensFrames: function () { return tbLensFrames; },
+      pillHeight: pillHeight
+    };
+
+    var selectRef = function (i) {
+      if (i < 0 || motion.held || i === motion.selected) return;
+      if (lost || reduced.matches || !view.visible) { motion.rest(i); if (now) stop(); return; }
+      if (!now) {
+        // Still until now: the bar may have changed size since it last moved.
+        size = measure();
+        motion.layout(size);
+        motion.rest(motion.selected);
+      }
+      labels.stale = true;
+      motion.select(i);
+      run();
+    };
+    t.sync = function (i) {
+      if (lost) { tabBarPlace(host, pill, i); return; }
+      if (host.offsetWidth !== size.w || host.offsetHeight !== size.h) { size = measure(); motion.layout(size); }
+      if (reduced.matches) { motion.rest(i); if (now) stop(); placeResting(motion.selected); return; }
+      selectRef(i);
+      if (!now) placeResting(motion.selected);
+    };
+
+    // Press, drag, release. The pointer is not captured: the bar listens on the window for the one that holds it.
+    var finger = -1;
+    var rest = { left: 0, top: 0 };
+    /** When a press of ours last chose: the click the browser makes of it is not a second choice. */
+    var letGoAt = -Infinity;
+    var local = function (e) { return { x: e.clientX - rest.left, y: e.clientY - rest.top }; };
+    var onMove = function (e) {
+      if (e.pointerId !== finger) return;
+      motion.move(local(e));
+      run();
+    };
+    var letGo = function () {
+      finger = -1;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    /* The click the browser makes of the gesture that just ended is never a second choice — even when the
+       finger was let go outside the bar (past an end), where that click would land on the page below. */
+    var swallowClick = function (ev) {
+      if (ev.isTrusted && performance.now() - letGoAt <= 500) { ev.preventDefault(); ev.stopPropagation(); }
+    };
+    var onUp = function (e) {
+      if (e.pointerId !== finger) return;
+      letGo();
+      var chose = e.type === 'pointerup';
+      var i = motion.release(chose);
+      run();
+      if (!chose) return;
+      var tab = tabBarEls(host)[i];
+      if (!tab) return;
+      if (i !== chosen()) {
+        letGoAt = performance.now();
+        tab.click();
+        window.addEventListener('click', swallowClick, { capture: true, once: true });
+        // A choice its owner turned down: the selection goes back.
+        requestAnimationFrame(function () { selectRef(Math.max(0, chosen())); });
+      } else if (tab.id === 'tabMore') {
+        /* The 더보기 button toggles its popover: even when its slot is already the chosen one
+           (menu open, or a hidden tab active) its own click must go through. */
+        letGoAt = -Infinity;
+      } else {
+        letGoAt = performance.now();
+        window.addEventListener('click', swallowClick, { capture: true, once: true });
+      }
+    };
+    var onDown = function (e) {
+      // The tab is focused as the finger lifts, before the browser knows it was a finger: the ring is for the keyboard.
+      host.dataset.glassPointed = '';
+      if (e.button !== 0 || finger !== -1 || lost || reduced.matches || !view.visible) return;
+      if (!now) {
+        size = measure();
+        motion.layout(size);
+        motion.rest(Math.max(0, chosen()));
+      }
+      rest = restAt();
+      page.stale = labels.stale = true;
+      if (!motion.press(local(e))) return;
+      finger = e.pointerId;
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+      run();
+    };
+    var onClick = function (e) {
+      if (!e.isTrusted || e.detail === 0 || performance.now() - letGoAt > 500) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    var onKeyDownAny = function () { delete host.dataset.glassPointed; };
+    var onDragStart = function (e) { if (finger !== -1) e.preventDefault(); };
+    var onScroll = function () { if (!now) return; page.stale = true; again(); };
+    // Arrow keys slide the selection without lifting the lens (UI SDK Tabs keyboard behaviour).
+    var onKey = function (e) {
+      var k = e.key;
+      if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+      var els = tabBarEls(host), real = [], i;
+      for (i = 0; i < els.length; i++) if (els[i].getAttribute('role') === 'tab') real.push(els[i]);
+      if (!real.length) return;
+      var cur = real.indexOf(doc.activeElement);
+      if (cur < 0) cur = Math.min(real.length - 1, Math.max(0, chosen()));
+      var next = cur;
+      if (k === 'ArrowRight') next = (cur + 1) % real.length;
+      else if (k === 'ArrowLeft') next = (cur - 1 + real.length) % real.length;
+      else if (k === 'Home') next = 0;
+      else next = real.length - 1;
+      e.preventDefault();
+      if (real[next] === doc.activeElement) return;
+      real[next].focus();
+      if (real[next].getAttribute('aria-selected') !== 'true') real[next].click();
+    };
+
+    host.addEventListener('pointerdown', onDown);
+    // On the window: Tab is pressed before the bar has the focus.
+    window.addEventListener('keydown', onKeyDownAny, { capture: true });
+    host.addEventListener('click', onClick, { capture: true });
+    host.addEventListener('dragstart', onDragStart);
+    host.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    var io = new IntersectionObserver(function (entries) {
+      var e = entries[entries.length - 1];
+      view.visible = !e || e.isIntersecting;
+    });
+    io.observe(host);
+    var ro = new ResizeObserver(function () {
+      if (host.offsetWidth === size.w && host.offsetHeight === size.h) return;
+      size = measure();
+      motion.layout(size);
+      page.stale = labels.stale = true;
+      if (!now) { motion.rest(motion.selected); placeResting(motion.selected); }
+    });
+    ro.observe(host);
+
+    eng.add(view);
+    // (At rest the lens is not drawn, and says so itself: a press on another tab may come at any time.)
+    eng.prepare(['tab', 'lit']);
+    tabStretchBar(barInst, 1, 1, TAB_STRETCH);
+
+    t.onDown = onDown; t.onClick = onClick; t.onDragStart = onDragStart; t.onKey = onKey;
+    t.onKeyDownAny = onKeyDownAny; t.onScroll = onScroll; t.letGo = letGo; t.io = io; t.ro = ro;
+    tb = t;
+    placeResting(motion.selected);
+    return t;
+  }
+
+  function detachTabBar() {
+    if (!tb) return;
+    var t = tb;
+    tb = null;
+    try { t.letGo(); } catch (e) {}
+    if (t.now) {
+      // stop the motion loop and put the bar back where it rests
+      t.host.style.translate = '';
+      t.host.style.scale = '';
+      delete t.host.dataset.glassMoving;
+      if (t.canvas.parentNode) t.canvas.style.opacity = '0';
+    }
+    try { t.engine.remove(t.view); } catch (e) {}
+    try { t.ro.disconnect(); } catch (e) {}
+    try { t.io.disconnect(); } catch (e) {}
+    t.host.removeEventListener('pointerdown', t.onDown);
+    window.removeEventListener('keydown', t.onKeyDownAny, true);
+    t.host.removeEventListener('click', t.onClick, true);
+    t.host.removeEventListener('dragstart', t.onDragStart);
+    t.host.removeEventListener('keydown', t.onKey);
+    window.removeEventListener('scroll', t.onScroll, true);
+    delete t.host.dataset.glassMoving;
+    delete t.host.dataset.glassPointed;
+    t.host.style.translate = '';
+    t.host.style.scale = '';
+    if (t.canvas.parentNode) t.canvas.parentNode.removeChild(t.canvas);
+  }
+
+  function tabBarStats() {
+    if (!tb) return { attached: false, frames: tbLensFrames };
+    var f = tb.now;
+    var sel = tb.motion.selected;
+    var slot = tb.size.slots[sel];
+    return {
+      attached: true,
+      selected: sel, over: tb.motion.over, held: tb.motion.held, moving: !!f,
+      size: { w: tb.size.w, h: tb.size.h, slots: tb.size.slots.map(function (s) { return +s.x.toFixed(1); }) },
+      lens: {
+        frames: tbLensFrames, pageTakes: tbCounters.pageTakes, labelTakes: tbCounters.labelTakes, canvasW: tb.canvas.width, canvasH: tb.canvas.height, opacity: tb.canvas.style.opacity,
+        up: f ? +f.up.toFixed(3) : 0,
+        x: f ? +f.lens.x.toFixed(2) : null, w: f ? +f.lens.w.toFixed(2) : null, h: f ? +tb.pillHeight(f).toFixed(2) : null,
+        grow: f ? +f.lens.grow.toFixed(2) : 0, flexSy: f ? +f.lens.sy.toFixed(3) : 1,
+        baseW: slot ? slot.w : null
+      },
+      bar: f ? { x: +f.bar.x.toFixed(2), y: +f.bar.y.toFixed(2), sx: +f.bar.sx.toFixed(4), sy: +f.bar.sy.toFixed(4) } : null,
+      hostTranslate: tb.host.style.translate || '', hostScale: tb.host.style.scale || '',
+      pill: { left: tb.pill.style.left || '', width: tb.pill.style.width || '', height: tb.pill.style.height || '', opacity: tb.pill.style.opacity || '' }
+    };
+  }
+
+  window.GlassTabBar = {
+    sync: tabBarSync,
+    place: tabBarPlace,
+    stats: tabBarStats,
+    selected: function () { var h = doc.querySelector('.tabs'); return h ? tabBarChosen(h) : -1; }
+  };
 
   window.LiquidGlassMount = {
     refresh: refresh,
@@ -476,6 +1342,7 @@
     isActive: function () { return mounted; },
     busy: function () { return !!trackRaf; },
     pending: function () { return instances.filter(function (i) { return i.view.visible && !i.state.ready && i.host.offsetWidth >= 2; }).length; },
+    tabBar: function () { return tabBarSync; },
     stats: function () {
       return {
         mode: mounted ? 'webgl2' : (canRun() ? 'fallback' : 'reduced'),
@@ -484,6 +1351,7 @@
         lost: lostCount,
         resurrects: resurrects,
         count: instances.length,
+        tabbar: tabBarStats(),
         instances: instances.map(function (i) {
           return {
             key: i.spec.key, host: i.host.tagName + (i.host.id ? '#' + i.host.id : '') + (i.host.className && typeof i.host.className === 'string' ? '.' + i.host.className.split(' ')[0] : ''),

@@ -25,7 +25,7 @@
    표지와 DAY 01~04 개요는 사진 한 장이 화면 끝까지 꽉 차는 에디토리얼 화면이다.
    위에는 작은 배지·6칸 스토리 바(표지) 또는 DAY 라벨·날씨 유리 알약(개요)만,
    아래에는 어두운 스크림 위로 큰 숫자·헤드라인·한 줄 동선·진행선·알약 CTA 하나.
-   탭 바는 사진 위에 떠 있는 프로스트 유리 알약 바(고정)라 사진을 가르지 않는다.
+   탭 바는 화면 아래에 떠 있는 프로스트 유리 GlassTabBar(고정, v15)라 사진을 가르지 않는다.
    아래로 내리면 표지 → DAY 01 → 02 → 03 → 04가 숏폼처럼 한 화면씩 세로 스냅되고,
    하루 안에서 옆으로 밀면 스톱 사진 카드가 한 장씩 넘어간다. 스톱 카드는 화면 높이를
    꽉 채우고(짧은 카드 아래 빈 띠가 남지 않는다), 안쪽을 먼저 위아래로 읽다가 카드 끝에
@@ -34,8 +34,8 @@
    개요의 동선 지도·날씨·옷차림은 기본 화면을 해치지 않도록 아래 시트에 접어 둔다.
    바탕·카드·잉크는 🌊 바다 톤(v14) — 배경 #ade8f4 · 흰 카드 #FFFFFF · 포인트 #0077b6 / #023e8a / #03045e.
    아이폰이 다크 모드여도 라이트와 똑같은 바다 톤으로 고정한다(다크 토큰 덮어쓰기 없음).
-   상단 메뉴 바는 화이트 유리 + #03045e 잉크(v12 리퀴드 글래스 · 공유 모핑 알약 · v13 WebGL2 엔진)이고,
-   보이는 버튼은 일본어 공부 · 가족 · 일차별 일정표 · 더보기 4개(각각 인라인 SVG 아이콘), 나머지 탭은 더보기 팝오버 안에 있다.
+   메뉴 바는 화면 아래의 화이트 유리 GlassTabBar + #03045e 잉크(v15 · WebGL2 엔진의 떠오르는 프로스트 렌즈)이고,
+   보이는 버튼은 일본어 · 가족 · 일정 · 더보기 4개(각각 28px 인라인 SVG 아이콘 + 한 단어), 나머지 탭은 바 위로 열리는 더보기 팝오버 안에 있다.
    표지(히어로)와 DAY 01~04 개요 사진 화면은 사진을 그대로 두고 스크림·글자만 깊은 바다 남색(#03045e) 위 #ade8f4·흰색으로 맞췄다.
    한 줄에 놓이는 조작은 높이를 맞춘다 — 떠 있는 탭 바 48px(버튼 40px) · 액션/필터 버튼·세그먼트 40px · 칩·배지 32px · 검색 48px.
    떨어져 있는 유리 버튼 사이는 8px 이상, 콘텐츠 카드는 유리 대신 흰 평면 패널(liquidglass.onemorethink.dev/docs/layout).
@@ -58,7 +58,8 @@
   --glass:rgba(255,255,255,.90);
   --cream:#ffffff;   /* 표지(히어로) 사진 위 흰 글자 */
   --on-sea:#FFFFFF;  /* --sea(#0077b6) 배경 위 글자 — 흰색 4.9:1 */
-  --tabsh:62px;      /* 떠 있는 탭 바(48px)+위 여백을 비켜 주는 콘텐츠 시작선 */
+  --tabsh:62px;      /* v15: 하단 떠 있는 GlassTabBar 높이(62px) — layoutVars 가 실측값으로 갱신 */
+  --tabbar-clear:calc(96px + env(safe-area-inset-bottom));  /* 바 아래로 마지막 줄이 완전히 비켜나는 스크롤 여유 */
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%; background:#ade8f4}
@@ -154,76 +155,58 @@ img,svg{display:block}
   font-size:15px; font-weight:700; letter-spacing:.01em; white-space:nowrap;
   -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2)}
 
-/* ── 탭: 화면 위로 떠 있는 화이트 Liquid Glass 메뉴 바 (v12 — Apple 공식 Liquid Glass 구조) ──
-   · tabs-wrap 은 완전히 투명하다 — 바 뒤에 불투명한 헤더 띠를 두지 않으므로 스크롤되는
-     사진·카드·색이 유리 알약 뒤로 그대로 지나가며 유리빛을 물들인다(floating functional layer).
-   · 활성 표시는 버튼마다 따로 켜고 끄는 배경이 아니라, 유리 바 안의 단 하나의 공유 알약
-     (.tab-glass-pill — glassEffectID + GlassEffectContainer)이 탭 사이를 스프링으로
-     미끄러지며 늘었다 줄었다 한다. 누르면 젤리처럼 살짝 늘고 스페큘러가 스친다.
-   · 보이는 버튼은 일본어 공부 · 가족 · 일차별 일정표 · 더보기 4개뿐이고 나머지 5개 탭은
-     더보기 팝오버(.tabs-more) 안에 있다. 더보기 팝오버는 더보기 버튼 자리에서 물방울처럼
-     부풀어 오른다(materialize). 재질은 파일 끝 Liquid Glass 블록에서 준다. */
-.tabs-wrap{position:fixed; top:0; left:0; right:0; z-index:40; pointer-events:none; background:transparent;
-  padding:calc(6px + env(safe-area-inset-top)) 12px 6px;
+/* ── 🫧 하단 탭: 떠 있는 GlassTabBar (v15 — bilalgursen/liquid-glass `GlassTabBar`) ──
+   · 화면 아래에 고정된 유리 캡슐 바(hybrid 유리 + 밝은 테두리). 누르면 선택이 렌즈로 떠올라
+     아이콘과 단어를 --tab-bar-accent(#0077b6)로 확대하고, 끌면 렌즈가 따라오며 빨라질수록
+     길고 얇아진다. 끝을 넘겨 끌면 바가 손가락을 따라 늘었다가 놓으면 스프링으로 돌아온다.
+   · 평소 선택 표시는 바 안의 흰 알약(.tab-glass-pill = GlassTabBar 의 data-glass-highlight).
+   · 바와 렌즈의 유리는 WebGL2 엔진(liquid-glass-mount.js 의 GlassTabBar 포트)이 그리고,
+     엔진이 없거나 reduced-transparency 이면 아래 CSS 프로스트 유리가 그대로 쓰인다.
+   · 보이는 버튼은 일본어 · 가족 · 일정 · 더보기 4개(아이콘 28px + 한 단어), 숨은 5개 탭은
+     바 바로 위로 열리는 더보기 팝오버(.tabs-more) 안에 있다. */
+.tabs-wrap{position:fixed; left:0; right:0; bottom:max(16px, calc(env(safe-area-inset-bottom) + 10px)); z-index:40;
+  pointer-events:none; background:transparent; padding:0 12px; display:flex; justify-content:center;
   transition:opacity .22s ease, transform .28s cubic-bezier(.3,.8,.3,1)}
 html[data-tab="itinerary"] .tabs-wrap, html:not([data-tab="itinerary"]) .tabs-wrap{background:none}
-/* 스크롤 엣지 효과 — 바 뒤로 지나는 내용이 뚝 잘리지 않도록, 바 바로 아래에만 아주 옅은
-   진행형 블러·페이드를 마스크로 펼친다(불투명한 띠가 아니라 유리 가장자리의 연속). */
-.tabs-wrap::before{content:""; position:absolute; left:0; right:0; top:0; height:calc(100% + 16px); pointer-events:none; z-index:-1;
-  background:linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.12) 62%, rgba(255,255,255,0) 100%);
-  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
-  -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.25) 0%, #000 58%, transparent 100%);
-  mask-image:linear-gradient(180deg, rgba(0,0,0,.25) 0%, #000 58%, transparent 100%)}
-html[data-screen="hero"] .tabs-wrap{opacity:0; transform:translateY(-14px)}
+/* 표지(히어로)에서는 바가 아래로 살짝 가라앉으며 사라진다 */
+html[data-screen="hero"] .tabs-wrap{opacity:0; transform:translateY(16px)}
 html[data-screen="hero"] .tabs .tab, html[data-screen="hero"] .tabs-more{pointer-events:none}
-.tabs{position:relative; display:flex; align-items:center; gap:4px; overflow:visible; padding:4px; max-width:960px; margin:0 auto;
-  border-radius:999px; border:0; pointer-events:auto; isolation:isolate}
-/* 공유 모핑 알약 — 하나의 유리가 탭 사이를 스프링으로 미끄러지며 폭과 위치를 바꾼다 */
-.tab-glass-pill{position:absolute; left:0; top:4px; bottom:4px; width:0; z-index:-1; border-radius:999px; pointer-events:none; overflow:hidden;
+.tabs{--tab-bar-accent:#0077b6; position:relative; display:flex; align-items:stretch; gap:0; overflow:visible;
+  width:360px; max-width:100%; height:62px; padding:4px 8px; margin:0 auto;
+  border-radius:999px; border:0; pointer-events:auto; isolation:isolate; touch-action:pan-y;
   background:
-    radial-gradient(90px 60px at var(--lg-x, 50%) var(--lg-y, 30%), rgba(255,255,255,.92), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(234,249,252,.95) 0%, rgba(173,232,244,.90) 52%, rgba(143,220,240,.94) 100%);
-  box-shadow:0 2px 10px rgba(3,4,94,.20), 0 0 0 1px rgba(2,62,138,.60),
-    inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(2,62,138,.62);
-  transform:translateX(var(--pill-x, 0px));
-  transform-origin:center center;
-  transition:transform .56s cubic-bezier(.32,1.18,.45,1), width .56s cubic-bezier(.32,1.18,.45,1),
-    scale .44s cubic-bezier(.32,1.18,.45,1), opacity .18s ease;
-  opacity:0; will-change:transform, width}
+    linear-gradient(180deg, rgba(255,255,255,.80) 0%, rgba(238,251,254,.72) 55%, rgba(207,240,249,.76) 100%);
+  box-shadow:0 8px 24px rgba(3,4,94,.20), 0 2px 6px rgba(3,4,94,.10), inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 0 0 1px rgba(2,62,138,.26);
+  -webkit-backdrop-filter:blur(12px) saturate(1.5); backdrop-filter:blur(12px) saturate(1.5);
+  color:#03045e; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent}
+/* 평소 선택 알약 — GlassTabBar 의 data-glass-highlight (유리 위 흰 알약, 선택 단어는 --tab-bar-accent) */
+.tab-glass-pill{position:absolute; left:0; top:4px; bottom:auto; width:0; height:54px; z-index:-1; border-radius:999px; pointer-events:none;
+  background:rgba(255,255,255,.88); color:var(--tab-bar-accent);
+  box-shadow:inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(0,119,182,.34), 0 1px 5px rgba(3,4,94,.12);
+  opacity:0; transition:left .34s cubic-bezier(.32,1.18,.45,1), width .34s cubic-bezier(.32,1.18,.45,1), opacity .2s ease}
 .tab-glass-pill.ready{opacity:1}
-.tab-glass-pill.no-anim{transition:none}
-.tab-glass-pill.stretch{scale:1.07 .92}
-.tab-glass-pill.stretch-r{scale:1.07 .92; transform-origin:left center}
-.tab-glass-pill.stretch-l{scale:1.07 .92; transform-origin:right center}
-.tab-glass-pill::after{content:""; position:absolute; inset:-20% -40%; pointer-events:none; opacity:0;
-  background:linear-gradient(105deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.88) 50%, rgba(255,255,255,0) 64%);
-  transform:translateX(-70%)}
-.tab-glass-pill.sheen::after{animation:pillSheen .62s cubic-bezier(.32,1.18,.45,1)}
-@keyframes pillSheen{0%{opacity:0; transform:translateX(-70%)} 30%{opacity:1} 100%{opacity:0; transform:translateX(70%)}}
-.tab{position:relative; z-index:1; flex:1 1 auto; min-width:0; height:40px; min-height:40px; padding:0 6px; border:0; border-radius:999px; background:transparent;
-  color:#03045e; font-weight:700; font-size:clamp(14px, 3.85vw, 16px); letter-spacing:-.012em; line-height:1.1;
-  cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:4px;
-  transition:transform .44s cubic-bezier(.32,1.18,.45,1), text-shadow .2s ease;
-  -webkit-tap-highlight-color:transparent}
-.tab .tab-ic{flex:none; width:17px; height:17px; stroke-width:2; opacity:.92}
-.tab[aria-selected="true"] .tab-ic{opacity:1}
-/* .interactive() 터치 반응 — 누르면 잠깐 부풀고(scale 1.04) 빛이 퍼진다 */
-.tab::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0;
-  background:radial-gradient(90px 70px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.85), rgba(255,255,255,0) 72%);
-  transition:opacity .18s ease-out}
-.tab:active{transform:translateY(-1px) scale(1.04); text-shadow:0 0 14px rgba(255,255,255,.95)}
-.tab:active::after{opacity:1}
-.tab[aria-selected="true"], .tab-more.active{color:#03045e}
-.tab-more .more-chev{display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; transition:transform .22s ease-out}
-.tab-more .more-chev svg{width:14px; height:14px}
-.tab-more .more-dot{display:none; width:5px; height:5px; border-radius:999px; background:#0077b6;
-  box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-.tab-more.active .more-dot{display:inline-block}
-.tab-more[aria-expanded="true"] .more-chev{transform:rotate(180deg)}
-/* 더보기 팝오버 — 더보기 버튼 자리(오른쪽 위)에서 물방울처럼 부풀어 오르는 materialize */
-.tabs-more{position:absolute; left:12px; right:12px; top:calc(100% - 2px); margin:0 auto; max-width:430px; z-index:2;
+/* 엔진이 모션(스프링)을 프레임마다 직접 쓸 때는 CSS 전환이 끼어들지 않는다 */
+.tabs[data-lg-host] .tab-glass-pill{transition:none}
+.tab{position:relative; z-index:1; flex:1 1 0; min-width:0; height:54px; padding:1px 2px 0; border:0; border-radius:999px; background:transparent;
+  color:#03045e; font-weight:700; font-size:12.5px; letter-spacing:.01em; line-height:14px;
+  cursor:pointer; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  overflow:hidden; outline:none; -webkit-tap-highlight-color:transparent; transition:color .18s ease}
+.tab .tab-ic{flex:none; width:28px; height:28px; display:grid; place-items:center}
+.tab .tab-ic svg{width:100%; height:100%; stroke-width:1.9}
+.tab .tab-lb{display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis}
+.tab[aria-selected="true"], .tab-more.active{color:var(--tab-bar-accent)}
+/* 렌즈가 떠 있는 동안은 확대된 라벨(렌즈 앞면)이 선택 단어를 대신 보여 준다 */
+.tabs[data-glass-moving] .tab[aria-selected="true"]{color:#03045e}
+.tab:focus-visible{box-shadow:inset 0 0 0 2px #0077b6}
+.tabs[data-glass-pointed] .tab:focus-visible{box-shadow:none}
+.tab-more .more-dot{position:absolute; top:7px; left:calc(50% + 8px); display:none; width:6px; height:6px; border-radius:999px; background:#0077b6;
+  box-shadow:0 0 0 2px rgba(255,255,255,.92)}
+.tab-more.active .more-dot{display:block}
+/* 더보기 팝오버 (v15) — 바 바로 위로, 더보기 버튼 자리(오른쪽 아래)에서 물방울처럼 부풀어 오른다 */
+.tabs-wrap > .tabs-more{position:absolute; left:12px; right:12px; bottom:calc(100% + 8px); top:auto; margin:0 auto; max-width:430px; z-index:2;
   display:flex; flex-direction:column; gap:8px; padding:8px; border-radius:28px; border:0; pointer-events:auto;
-  transform-origin:top right; opacity:0; transform:translateY(-8px) scale(.86); filter:blur(8px)}
+  transform-origin:bottom right; opacity:0; transform:translateY(10px) scale(.86); filter:blur(8px)}
 .tabs-more.open{opacity:1; transform:translateY(0) scale(1); filter:blur(0)}
 .tabs-more[hidden]{display:none}
 .more-item{position:relative; display:flex; align-items:center; gap:10px; width:100%; height:48px; min-height:48px; padding:0 12px 0 8px; border:0; border-radius:16px;
@@ -245,7 +228,8 @@ html[data-screen="hero"] .tabs .tab, html[data-screen="hero"] .tabs-more{pointer
 
 /* ── 본문 · 패널 ── */
 main{margin:0}
-.panel{max-width:960px; margin:0 auto; padding:calc(var(--tabsh, 62px) + 16px) 14px calc(20px + env(safe-area-inset-bottom));
+/* v15: 탭 바가 아래로 갔으므로 위 여백 대신 아래 스크롤 여유(96px + safe-area)를 준다 */
+.panel{max-width:960px; margin:0 auto; padding:calc(16px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
   animation:fadein .18s ease-out}
 .panel-itin{padding:0; max-width:none; animation:none}
 @keyframes fadein{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
@@ -269,10 +253,12 @@ main{margin:0}
   scroll-snap-align:start; scroll-snap-stop:always; -webkit-overflow-scrolling:touch;
   /* 카드 안쪽을 먼저 끝까지 스크롤한 뒤에는 카드 경계에서 바깥(날) 스냅으로 자연스럽게 이어진다 */
   overscroll-behavior-y:auto;
-  padding:calc(var(--tabsh, 62px) + 6px) 14px calc(12px + env(safe-area-inset-bottom)) 14px; position:relative}
+  padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)) 14px; position:relative}
 /* 스톱 카드는 화면 높이를 꽉 채운다 — 짧은 카드 아래에 빈 띠(반쯤 걸친 카드처럼 보이던 틈)가 남지 않는다. */
 .tslide.stop-slide{display:flex; flex-direction:column}
 .tslide.stop-slide > .stop{flex:1 0 auto; display:flex; flex-direction:column}
+/* v15: 떠 있는 하단 GlassTabBar 위로 마지막 줄이 완전히 스크롤되어 올라오도록 카드 안쪽 아래 여백을 준다 */
+.tslide > .stop{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 
 /* ── 하루 개요: 풀블리드 에디토리얼 사진 화면 ──
    그날의 대표 사진이 화면 끝까지 꽉 차고, 위아래 어두운 스크림 위에 글자만 얹는다.
@@ -286,7 +272,7 @@ main{margin:0}
     rgba(3,4,94,.95) 90%, rgba(3,4,94,.98) 100%)}
 .dintro-in{position:relative; z-index:2; display:flex; flex-direction:column; justify-content:space-between;
   height:100%; min-height:0; min-width:0; width:100%; max-width:960px; margin:0 auto;
-  padding:calc(var(--tabsh, 62px) + 14px) 20px calc(32px + env(safe-area-inset-bottom))}
+  padding:calc(14px + env(safe-area-inset-top)) 20px calc(96px + env(safe-area-inset-bottom))}
 .dtop{display:flex; align-items:center; justify-content:space-between; gap:8px 10px; flex-wrap:wrap; min-width:0}
 .dlabel{display:flex; align-items:baseline; gap:7px; min-width:0; color:#ffffff; text-shadow:0 1px 12px rgba(0,0,0,.6)}
 .dlabel .dday{font-family:"Nanum Brush Script", "Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; font-weight:400; font-size:27px; letter-spacing:.02em; line-height:1}
@@ -602,7 +588,7 @@ main{margin:0}
 .amap-item{display:flex; flex-direction:column; gap:4px; min-width:0}
 .amap-item .lbtn{height:40px; line-height:40px}
 
-.foot{text-align:center; font-size:16px; color:var(--quiet); padding:22px 0 calc(88px + env(safe-area-inset-bottom))}
+.foot{text-align:center; font-size:16px; color:var(--quiet); padding:22px 0 calc(96px + env(safe-area-inset-bottom))}
 .foot-legal{display:block; margin-top:2px; font-size:14px}
 .foot-legal a{color:var(--sea-deep); text-underline-offset:2px}
 
@@ -610,7 +596,7 @@ main{margin:0}
 @media (min-width:880px){
   .hero-top{padding:0 24px}
   .hero-copy{padding-left:24px; padding-right:24px; padding-bottom:calc(36px + env(safe-area-inset-bottom))}
-  .tslide{padding:calc(var(--tabsh, 62px) + 12px) 24px calc(14px + env(safe-area-inset-bottom)) 24px}
+  .tslide{padding:calc(12px + env(safe-area-inset-top)) 24px calc(14px + env(safe-area-inset-bottom)) 24px}
   .tslide .stop{max-width:760px; margin-left:auto; margin-right:auto}
   .dintro-in{max-width:800px; padding-left:24px; padding-right:24px}
   .dsheet-panel{max-width:800px; margin:0 auto; width:100%}
@@ -622,14 +608,14 @@ main{margin:0}
   .dbignum{font-size:104px}
   .dtitle{font-size:32px}
   .droute{font-size:16.5px; margin-top:6px}
-  .dintro-in{padding-top:calc(var(--tabsh, 62px) + 8px); padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+  .dintro-in{padding-top:calc(8px + env(safe-area-inset-top)); padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   .dprog{margin-top:10px}
   .dcta-row{margin-top:12px}
   .dcta,.dpill{min-height:44px}
   .dsheet-panel{max-height:90%}
   .hero-copy{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
   .hero-cta{min-height:46px}
-  .tslide{padding-top:calc(var(--tabsh, 62px) + 4px)}
+  .tslide{padding-top:calc(4px + env(safe-area-inset-top))}
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -832,13 +818,11 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
     background:#ffffff !important;
     box-shadow:0 6px 20px rgba(3,4,94,.16), inset 0 0 0 1px rgba(2,62,138,.45) !important;}
   .lg::before, .tabs::before, .tabs-more::before, .lg-clear::before, .tabs-wrap::before{display:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
-  .tab-glass-pill{background:linear-gradient(180deg,#eaf9fc 0%,#ade8f4 52%,#8fdcf0 100%) !important}
-  .tab-glass-pill::after{display:none !important}
+  .tab-glass-pill{background:#ffffff !important; box-shadow:inset 0 0 0 1px rgba(0,119,182,.42) !important}
   .lg-clear{-webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:rgba(3,4,94,.90) !important}
 }
 @media (prefers-reduced-motion: reduce){
   .tab-glass-pill{transition:none !important}
-  .tab:active{transform:none}
   .lg-clear:active{transform:none}
   .lb-nav.lg-clear:active{transform:translateY(-50%)}
 }
@@ -872,7 +856,7 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
 .jp-seg button[aria-pressed="true"]{background:var(--sea); color:#ffffff; box-shadow:0 2px 8px rgba(3,4,94,.18)}
 .lbtn.jp-go, .bigphrase{background:var(--sea); color:#ffffff}
 .check[aria-pressed="true"] .box::after{border-right-color:#ffffff; border-bottom-color:#ffffff}
-/* 탭 바 알약(pill)의 CSS 폴백도 #ade8f4 렌즈 */
+/* v15: 탭 바는 하단 고정 GlassTabBar — 렌즈(CSS 폴백 포함)는 .tab-glass-pill, 유리는 .tabs */
 </style>
 <link rel="stylesheet" href="family.css">
 <link rel="stylesheet" href="family-integration.css">
@@ -969,11 +953,11 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
 
 <div class="tabs-wrap">
   <nav class="tabs" role="tablist" aria-label="여행 정보">
-    <span class="tab-glass-pill" aria-hidden="true"></span>
-    <button class="tab" role="tab" data-tab="japanese" aria-selected="false"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5v-15Z"/><path d="M4.5 18.5A2.5 2.5 0 0 1 7 16h12.5"/><path d="M9 7.5h6M9 11h4"/></svg><span>일본어 공부</span></button>
-    <button class="tab tab-family" role="tab" id="tabFamily" data-tab="family" aria-selected="false"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="7.5" r="3.3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.8a3 3 0 0 1 0 5.7"/><path d="M17.5 13.9a5.4 5.4 0 0 1 3.5 5.4"/></svg><span>가족</span></button>
-    <button class="tab" role="tab" data-tab="itinerary" aria-selected="true"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="3.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3"/></svg><span>일차별 일정표</span></button>
-    <button type="button" class="tab tab-more" id="tabMore" aria-haspopup="true" aria-expanded="false" aria-controls="tabMoreMenu" aria-label="더보기 메뉴"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg><span>더보기</span><span class="more-dot" aria-hidden="true"></span><span class="more-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button>
+    <span class="tab-glass-pill" aria-hidden="true" data-glass-highlight></span>
+    <button class="tab" type="button" role="tab" data-tab="japanese" aria-selected="false" tabindex="-1" aria-controls="panel-japanese"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5v-15Z"/><path d="M4.5 18.5A2.5 2.5 0 0 1 7 16h12.5"/><path d="M9 7.5h6M9 11h4"/></svg></span><span class="tab-lb">일본어</span></button>
+    <button class="tab tab-family" type="button" role="tab" id="tabFamily" data-tab="family" aria-selected="false" tabindex="-1" aria-controls="family-panel"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="9" cy="7.5" r="3.3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.8a3 3 0 0 1 0 5.7"/><path d="M17.5 13.9a5.4 5.4 0 0 1 3.5 5.4"/></svg></span><span class="tab-lb">가족</span></button>
+    <button class="tab" type="button" role="tab" data-tab="itinerary" aria-selected="true" tabindex="0" aria-controls="panel-itinerary"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="3.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3"/></svg></span><span class="tab-lb">일정</span></button>
+    <button type="button" class="tab tab-more" id="tabMore" aria-haspopup="true" aria-expanded="false" aria-controls="tabMoreMenu" aria-label="더보기 메뉴" tabindex="0"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></span><span class="tab-lb">더보기</span><span class="more-dot" aria-hidden="true"></span></button>
   </nav>
   <div class="tabs-more" id="tabMoreMenu" role="group" aria-label="더보기 메뉴" hidden>
     <button class="more-item" type="button" role="tab" data-tab="bookings" aria-selected="false"><span class="more-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 0 5.5 6h13A2.5 2.5 0 0 0 21 8.5v1.6a1.9 1.9 0 0 0 0 3.8v1.6A2.5 2.5 0 0 0 18.5 18h-13A2.5 2.5 0 0 0 3 15.5v-1.6a1.9 1.9 0 0 0 0-3.8V8.5z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2.6"/></svg></span><span class="more-label">예약 · 비용</span><span class="more-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span></button>
@@ -985,7 +969,7 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
 </div>
 
 <main>
-  <section class="panel panel-itin" data-panel="itinerary" role="tabpanel" aria-label="일차별 일정표">
+  <section class="panel panel-itin" id="panel-itinerary" data-panel="itinerary" role="tabpanel" aria-label="일차별 일정표">
     <div class="days" id="days" aria-label="하루씩 넘기는 일정"><section class="day" data-dayview="0" aria-label="1일차 일정"><div class="htrack" data-track="0"><div class="tslide dintro" data-slide="0">
   <img class="dphoto" src="images/d1-5-2.jpg" alt="야와라기노사토 야도야 노천 온천" decoding="async" style="object-position:50% 55%">
   <div class="dscrim" aria-hidden="true"></div>
@@ -1195,7 +1179,7 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
     <div id="tips"><div class="tipcard"><h3>주류 면세 한도 (중요!)</h3><p>성인 1인당 각자 2L 이하 &amp; 미화 $400(약 53.5만 원) 이하 (합산 4L 아님! 초6 아들 제외).</p><p>2026-12-18 환율 기준 $400 ≈ 약 54만 원 (약 ¥64,600(약 539,900원)).</p><p>예: 어른 각자 700ml 2병 + 500ml 1병(=1.9L) 나눠 담기!</p></div><div class="tipcard"><h3>후쿠오카 택시 요금 팁</h3><p>2026-07 개정 보통차: 기본 1.1km ¥600(약 5,000원) + 287m당 ¥100(약 840원).</p><p>가까운 거리나 모모치 일반도로 이동 시 택시 일본어를 일본어 공부 탭에서 바로 보여 줄 수 있어요!</p><div class="linkrow jpjump"><button type="button" class="lbtn goto-jp" data-goto-jp data-goto-type="t">일본어 공부에서 택시 일본어 보기</button></div></div><div class="tipcard"><h3>상황별 필수 일본어 회화</h3><p>식당 · 호텔 · 매장 · 택시에서 쓰는 회화는 일본어 공부 탭에 모두 모아 두었어요. 뜻 가리기와 듣기로 바로 연습할 수 있어요!</p><div class="linkrow jpjump"><button type="button" class="lbtn goto-jp" data-goto-jp data-goto-type="t">일본어 공부에서 여행 회화 보기</button></div></div><div class="tipcard"><h3>확정 장소 모음 · 핀 지도 &amp; 구글 지도</h3><p>숙소 · 쇼핑 · 맛집/디저트를 한눈에 구분해 뒀어요. 항목을 누르면 앱 안 핀 지도가 바로 열리고, 아래 「구글 지도 ↗」로 구글 지도에서도 열 수 있어요!</p><p class="phgroup">숙소 (2곳)</p><div class="amap-list"><div class="amap-item"><button type="button" class="amap" data-pin="yadoya" data-zoom="16" aria-expanded="false"><span class="amain"><b>유후인 료칸 야도야</b><span class="asub">1/4(월) 1박 · 확정</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.264770,131.364431">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="crosslife" data-zoom="16" aria-expanded="false"><span class="amain"><b>크로스 라이프 하카타 텐진</b><span class="asub">1/5(화)~1/7(목) 2박 · 확정</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.587797,130.406715">구글 지도 ↗</a></div></div><p class="phgroup">쇼핑 · 놀거리 (7곳)</p><div class="amap-list"><div class="amap-item"><button type="button" class="amap" data-pin="kinrin" data-zoom="16" aria-expanded="false"><span class="amain"><b>유노츠보 거리 · 긴린코 호수</b><span class="asub">1/4(월) 오후 유후인 산책</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.266664,131.369027">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="canal_city" data-zoom="16" aria-expanded="false"><span class="amain"><b>캐널시티 하카타</b><span class="asub">1/5(화) 5F 타이토 · B1F 남코 · 건담 분수쇼</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.589631,130.410948">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="parco" data-zoom="16" aria-expanded="false"><span class="amain"><b>텐진 파르코</b><span class="asub">1/6(수) 캐릭터 · 쇼핑</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.590745,130.398665">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="stussy" data-zoom="16" aria-expanded="false"><span class="amain"><b>스투시 후쿠오카 챕터</b><span class="asub">1/5 또는 1/6 · 11:00~19:00</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.587738,130.397398">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="donki" data-zoom="16" aria-expanded="false"><span class="amain"><b>돈키호테 텐진니시도리점</b><span class="asub">1/6(수) 드럭 · 가챠</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.587337,130.396749">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="gacha_mori" data-zoom="16" aria-expanded="false"><span class="amain"><b>가챠가챠의 숲 텐진 니시도리점</b><span class="asub">1/6(수) 보노보노 가챠 탐색</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.589979,130.396163">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="cpla" data-zoom="16" aria-expanded="false"><span class="amain"><b>#C-pla 텐진 니시도리</b><span class="asub">1/6(수) 본점/2호점 가챠</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.588224,130.396528">구글 지도 ↗</a></div></div><p class="phgroup">맛집 · 디저트 · 카페 (8곳)</p><div class="amap-list"><div class="amap-item"><button type="button" class="amap" data-pin="irori" data-zoom="16" aria-expanded="false"><span class="amain"><b>이로리 쿠로후네 (다이묘점)</b><span class="asub">1/5(화) 19:30 예약 확정</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.588651,130.395840">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="butchi" data-zoom="16" aria-expanded="false"><span class="amain"><b>호르몬 불고기 부치 (다이묘점)</b><span class="asub">1/6(수) 18:30 예약 확정</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.586808,130.394241">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="imonney" data-zoom="16" aria-expanded="false"><span class="amain"><b>이몬네 하카타점 (하카타 마루이 1F)</b><span class="asub">1/5(화) 젤라모치 간식</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.588956,130.419289">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="mignon" data-zoom="16" aria-expanded="false"><span class="amain"><b>미뇽 하카타역점 (크로와상)</b><span class="asub">1/5(화) JR 중앙개찰구 앞</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.590227,130.420495">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="komeda" data-zoom="16" aria-expanded="false"><span class="amain"><b>코메다커피점 (텐진점)</b><span class="asub">1/6(수) 오후 휴식 카페(선택)</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.589215,130.403610">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="hyotan_sushi" data-zoom="16" aria-expanded="false"><span class="amain"><b>효탄스시 텐진 본점 / 이치란 텐진니시도리</b><span class="asub">1/6(수) 점심 A안 효탄스시</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.589751,130.398982">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="ready" data-zoom="16" aria-expanded="false"><span class="amain"><b>We ARE READY (다이묘점)</b><span class="asub">1/6(수) 딸기 타르트 · 부치 도보 1분</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.587253,130.394221">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="murashima" data-zoom="16" aria-expanded="false"><span class="amain"><b>무라시마 (むらしま · 오꼬노미야끼)</b><span class="asub">오꼬노미야끼 노포 · 기온역 2분 · 일요일 휴무</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.592197,130.414378">구글 지도 ↗</a></div></div><p class="phgroup">공항 · 역 (3곳)</p><div class="amap-list"><div class="amap-item"><button type="button" class="amap" data-pin="fuk_airport" data-zoom="16" aria-expanded="false"><span class="amain"><b>후쿠오카 공항 국제선 터미널</b><span class="asub">1/4 입국 · 1/7 출국</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.584825,130.444312">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="yufuin_station" data-zoom="16" aria-expanded="false"><span class="amain"><b>JR 유후인역</b><span class="asub">1/4 버스 도착 · 1/7 특급 탑승</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.262670,131.355101">구글 지도 ↗</a></div><div class="amap-item"><button type="button" class="amap" data-pin="hakata_station" data-zoom="16" aria-expanded="false"><span class="amain"><b>JR 하카타역 (치쿠시구치)</b><span class="asub">1/5 도착 · 1/7 코인라커</span></span><span class="go">핀 보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button><a class="lbtn" href="https://www.google.com/maps/search/?api=1&amp;query=33.589728,130.420727">구글 지도 ↗</a></div></div></div></div>
   </section>
 
-  <section class="panel" data-panel="japanese" role="tabpanel" aria-label="일본어 공부" hidden>
+  <section class="panel" id="panel-japanese" data-panel="japanese" role="tabpanel" aria-label="일본어 공부" hidden>
     <div id="jpPanel">
       <h2 class="sec-title">여행 번역기 <span class="sec-count">한국어 ⇄ 日本語</span></h2>
       <div class="jp-trans">
@@ -2379,48 +2363,23 @@ function moreMenu(open){
   syncTabPill(true);
   try{ if(window.LiquidGlassMount) window.LiquidGlassMount.nudge('more', 460); }catch(e){}
 }
-/* v12: 공유 모핑 알약(.tab-glass-pill) — glassEffectID + GlassEffectContainer 의 HTML/CSS 판.
-   활성 탭(또는 더보기 활성/열림)의 자리로 하나의 유리 알약이 스프링으로 미끄러지며
-   위치와 폭을 바꾼다. 옮겨 갈 때는 진행 방향으로 살짝 늘어나고(stretch) 스페큘러가 스친다(sheen). */
-let pillPrev = null, pillPrevX = null, pillHoldT = 0, pillSheenT = 0;
-function tabPillTarget(){
+/* v15: 하단 GlassTabBar — 평소 선택 표시는 .tab-glass-pill(옅은 바다 알약)이고, 누르면 유리 렌즈가
+   떠올라 아이콘과 단어를 확대한다(GlassTabBar 포트 = liquid-glass-mount.js). 탭 선택이 바뀌거나
+   더보기 메뉴가 열리고 닫힐 때 여기서 GlassTabBar 에 알려 준다. WebGL2 가 없거나
+   reduced-transparency 이면 CSS 알약과 프로스트 유리만 남는다. */
+function syncTabRoving(){
+  const tabs = document.querySelector('.tabs');
+  if(!tabs) return;
+  const bar = [...tabs.querySelectorAll('.tab[role="tab"]')];
+  const sel = bar.find(b => b.getAttribute('aria-selected') === 'true');
+  bar.forEach(b => { b.setAttribute('tabindex', b === sel ? '0' : '-1'); });
   const more = document.getElementById('tabMore');
-  if(more && (more.classList.contains('active') || more.getAttribute('aria-expanded') === 'true')) return more;
-  const sel = document.querySelector('.tabs > .tab[aria-selected="true"]');
-  return sel || more;
+  if(more) more.setAttribute('tabindex', '0');   /* 더보기 팝오버 버튼은 늘 Tab 으로 닿는다 */
 }
 function syncTabPill(animate){
-  const tabs = document.querySelector('.tabs');
-  const pill = tabs ? tabs.querySelector('.tab-glass-pill') : null;
-  if(!tabs || !pill) return;
-  const btn = tabPillTarget();
-  if(!btn || !btn.getBoundingClientRect) return;
-  const tr = tabs.getBoundingClientRect();
-  const br = btn.getBoundingClientRect();
-  if(!tr.width || !br.width) return;
-  const x = br.left - tr.left - tabs.clientLeft;
-  const w = br.width;
-  const id = btn.id || btn.getAttribute('data-tab') || '';
-  const changed = pillPrev !== null && pillPrev !== id;
-  if(!animate) pill.classList.add('no-anim');
-  pill.style.setProperty('--pill-x', x.toFixed(2) + 'px');
-  pill.style.width = w.toFixed(2) + 'px';
-  pill.classList.add('ready');
-  if(!animate){ void pill.offsetWidth; pill.classList.remove('no-anim'); }
-  if(changed && !REDUCE){
-    const dirRight = pillPrevX !== null && x > pillPrevX;
-    pill.classList.remove('stretch', 'stretch-r', 'stretch-l');
-    void pill.offsetWidth;
-    pill.classList.add(dirRight ? 'stretch-r' : 'stretch-l');
-    clearTimeout(pillHoldT);
-    pillHoldT = setTimeout(() => pill.classList.remove('stretch', 'stretch-r', 'stretch-l'), 220);
-    pill.classList.remove('sheen'); void pill.offsetWidth; pill.classList.add('sheen');
-    clearTimeout(pillSheenT);
-    pillSheenT = setTimeout(() => pill.classList.remove('sheen'), 700);
-  }
-  pillPrev = id; pillPrevX = x;
-  /* v13: 알약이 스프링으로 미끌어지는 동안 WebGL 렌즈도 같은 자리에서 뒤 배경을 다시 읽는다 */
-  try{ if(window.LiquidGlassMount) window.LiquidGlassMount.nudge('pill', 620); }catch(e){}
+  syncTabRoving();
+  try{ if(window.GlassTabBar) window.GlassTabBar.sync(); }catch(e){}
+  try{ if(window.LiquidGlassMount) window.LiquidGlassMount.nudge('bar', 420); }catch(e){}
 }
 /* v12: Liquid Glass .interactive() — 포인터를 따라 미끄러지는 스페큘러(--lg-x / --lg-y)와
    젤리 프레스. 유리 표면(.tabs · .tabs-more · .lg · .lg-clear)과 그 안의 조작 컨트롤
@@ -2455,13 +2414,6 @@ function bindLiquidGlass(){
   }, {passive:true});
   document.addEventListener('pointerdown', e => {
     targets(e).forEach(el => place(el, e));
-    /* 알약 젤 스트레치 — 탭을 누르는 순간 알약이 살짝 늘었다 돌아온다 */
-    const tb = e.target && e.target.closest && e.target.closest('.tabs > .tab');
-    const pill = document.querySelector('.tab-glass-pill');
-    if(!tb || !pill || REDUCE) return;
-    pill.classList.add('stretch');
-    clearTimeout(pillHoldT);
-    pillHoldT = setTimeout(() => pill.classList.remove('stretch'), 260);
   }, {passive:true});
 }
 
