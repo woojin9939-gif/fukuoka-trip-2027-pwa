@@ -6,11 +6,11 @@
    a page snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
 
    Hosts (webgl is opt-in per host through SPECS):
-     • .tabs                top menu bar            hybrid frosted face (forced light: white glass, #000 ink)
-     • .tab-glass-pill      active tab lens         liquid clear lens (white tint, bend + rim)
+     • .tabs                top menu bar            hybrid frosted face (forced light: white glass, #03045e ink)
+     • .tab-glass-pill      active tab lens         liquid clear lens (#ffffff tint, bend + rim)
      • #tabMoreMenu         더보기 popover           hybrid frosted face
      • .lb-*.lg-clear       lightbox controls       liquid clear glass over the photo
-     • #auth-gate .login-card / .ob-card            frosted face over #DCE8FA
+     • #auth-gate .login-card / .ob-card            frosted face over #ade8f4
 
    Fallback: when WebGL2 is unavailable, the context is lost, or
    `prefers-reduced-transparency: reduce` is on, nothing is mounted and the v12 CSS glass
@@ -82,15 +82,15 @@
 
   // ── which hosts get the WebGL2 engine glass ─────────────────────────────────────────────
   var SPECS = [
-    // Top floating menu bar — hybrid frosted face, forced light (white glass, #000 ink in every theme)
+    // Top floating menu bar — hybrid frosted face, forced light (white glass, #03045e ink in every theme)
     { key: 'bar', sel: '.tabs', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, flash: 0.25, pointerLight: false, swell: false },
     // Active tab pill — the kit's own liquid lens (clear, bent at the rim); bends the page behind the bar
-    { key: 'pill', sel: '.tab-glass-pill', surface: 'liquid', forceTint: '#DCE8FA', pointerLight: false, swell: false, skipAncestor: '.tabs' },
+    { key: 'pill', sel: '.tab-glass-pill', surface: 'liquid', forceTint: '#ffffff', pointerLight: false, swell: false, skipAncestor: '.tabs' },
     // 더보기 popover — hybrid frosted face
     { key: 'more', sel: '#tabMoreMenu', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, pointerLight: false, swell: false },
     // Lightbox controls (trip + family) — liquid clear glass over the media
     { key: 'clear', sel: '.lb-nav.lg-clear, .lb-btn.lg-clear, .lb-count.lg-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true },
-    // Login / onboarding cards — frosted face over the ice-blue gate
+    // Login / onboarding cards — frosted face over the ocean-blue gate (#ade8f4)
     { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'frosted', floating: false, forceTint: '#ffffff', amount: 0.5, squircle: true, pointerLight: true, swell: false }
   ];
 
@@ -140,7 +140,7 @@
     };
     var skipRootOf = function () { return spec.skipAncestor ? host.closest(spec.skipAncestor) : null; };
     var skipFn = function (el) { return el === host || el === skipRootOf() || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas'); };
-    var onStale = function () { state.page.stale = true; view.dirty = true; engine.wake(); };
+    var onStale = function () { state.page.stale = true; view.dirty = true; if (engine) engine.wake(); };
     /* The app rewrites some hosts' text with `textContent = …` (e.g. #lbCount "2 / 3"), which removes
        every child including our canvas. Put it back as the host's first child. */
     function ensureCanvas() {
@@ -312,10 +312,10 @@
       var e = entries[entries.length - 1];
       view.visible = !!e && e.isIntersecting;
       view.dirty = true;
-      engine.wake();
+      if (engine) engine.wake();
     });
     io.observe(host);
-    var ro = new ResizeObserver(function () { view.dirty = true; engine.wake(); });
+    var ro = new ResizeObserver(function () { view.dirty = true; if (engine) engine.wake(); });
     ro.observe(host);
 
     engine.add(view);
@@ -431,6 +431,7 @@
     engine.wake();
     clearTimeout(scrollSettle);
     scrollSettle = setTimeout(function () {
+      if (!mounted || !engine) return;
       for (var j = 0; j < instances.length; j++) { if (instances[j].view.visible) { instances[j].state.page.stale = true; instances[j].view.dirty = true; } }
       engine.wake();
     }, 140);
