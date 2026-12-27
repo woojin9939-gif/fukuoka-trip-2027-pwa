@@ -808,8 +808,12 @@ html.lg-lens .lg::before, html.lg-lens .tabs::before, html.lg-lens .tabs-more::b
 .lg-clear:active::after{opacity:1}
 html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
   -webkit-backdrop-filter:url(#lg-refract) saturate(170%); backdrop-filter:url(#lg-refract) saturate(170%);}
-.lb-nav.lg-clear{transform:translateY(-50%)}
+/* v13: 라이트박스 < / > · 닫기 버튼은 정원(44×44). .lg-clear 의 position:relative 가 .lb-nav 의
+   position:absolute 를 덮어 flex 아이템으로 만들어 사진 옆에서 납작하게 찌그러지던 v12 버그를
+   되돌린다 — aspect-ratio:1 · flex:0 0 auto · padding:0 · 글리프 가운데 정렬. */
+.lb-nav.lg-clear{position:absolute; flex:0 0 auto; flex-shrink:0; width:44px; height:44px; aspect-ratio:1/1; padding:0; display:grid; place-items:center; line-height:1; transform:translateY(-50%)}
 .lb-nav.lg-clear:active{transform:translateY(-50%) scale(1.04)}
+#lightbox .lb-btn.lg-clear{flex:0 0 auto; flex-shrink:0; width:44px; height:44px; aspect-ratio:1/1; padding:0; display:grid; place-items:center; line-height:1}
 .lb-count.lg-clear{border-radius:999px; padding:2px 12px}
 @media (prefers-reduced-transparency: reduce){
   .lg, .tabs, .tabs-more, #auth-gate .login-card, #auth-gate .ob-card{
@@ -827,6 +831,21 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
   .lg-clear:active{transform:none}
   .lb-nav.lg-clear:active{transform:translateY(-50%)}
 }
+
+/* ══ 🫧 v13: 원본 WebGL2 리퀴드 글래스 엔진(bilalgursen/liquid-glass, MIT) 마운트 규칙 ══
+   liquid-glass-mount.js 가 고른 호스트([data-lg-host])에 엔진이 첫 프레임을 그리면
+   data-glass-ready 가 붙고, 그때부터 아래 규칙이 기존 v12 CSS 유리 재질을 비운 뒤 엔진이
+   그린 <canvas class="lg-canvas"> 를 보여 준다(배경·테두리·그림자·backdrop-filter·::before 굴절
+   레이어만 지운다 — 글자·레이아웃·transform 은 그대로). WebGL2 가 없거나 컨텍스트가
+   끊기거나 prefers-reduced-transparency:reduce 이면 이 속성이 붙지 않아 v12 CSS 유리가
+   그대로 남는다. */
+:where([data-lg-host]){position:relative; isolation:isolate}
+[data-lg-host]{-webkit-tap-highlight-color:transparent}
+[data-lg-host] > canvas.lg-canvas{position:absolute; left:0; top:0; z-index:-1; max-width:none; width:0; height:0; pointer-events:none; display:block}
+[data-lg-host][data-glass-ready]{background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; overflow:visible !important}
+[data-lg-host][data-glass-ready]::before, [data-lg-host][data-glass-ready]::after{display:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+/* 유리 알약(.tab-glass-pill)은 엔진이 그린 렌즈를 보여 주므로 자기 배경/그림자를 비우고, 탭 바
+   바깥으로 나가는 캔버스(그림자 여백)가 잘리지 않도록 overflow 를 열어 둔다(위 규칙). */
 
 </style>
 <link rel="stylesheet" href="family.css">
@@ -1252,6 +1271,12 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
   <div id="fb-sheet-root"></div>
   <div id="fb-toast" class="toast" role="status" aria-live="polite" hidden></div>
 </div>
+
+<!-- 🫧 v13: 원본 WebGL2 리퀴드 글래스 엔진(verbatim vendor/liquid-glass, MIT) + 바닐라 마운트 어댑터.
+     엔진이 그리지 못하면(WebGL2 없음·컨텍스트 손실·reduced-transparency) 아무것도 바꾸지 않아
+     기존 v12 CSS 유리가 그대로 보인다. -->
+<script src="liquid-glass-engine.js"></script>
+<script src="liquid-glass-mount.js"></script>
 
 <script>
 const P = {
@@ -2326,6 +2351,7 @@ function moreMenu(open){
     else { moreCloseT = setTimeout(() => { menu.hidden = true; moreCloseT = 0; }, 200); }
   }
   syncTabPill(true);
+  try{ if(window.LiquidGlassMount) window.LiquidGlassMount.nudge('more', 460); }catch(e){}
 }
 /* v12: 공유 모핑 알약(.tab-glass-pill) — glassEffectID + GlassEffectContainer 의 HTML/CSS 판.
    활성 탭(또는 더보기 활성/열림)의 자리로 하나의 유리 알약이 스프링으로 미끄러지며
@@ -2367,6 +2393,8 @@ function syncTabPill(animate){
     pillSheenT = setTimeout(() => pill.classList.remove('sheen'), 700);
   }
   pillPrev = id; pillPrevX = x;
+  /* v13: 알약이 스프링으로 미끌어지는 동안 WebGL 렌즈도 같은 자리에서 뒤 배경을 다시 읽는다 */
+  try{ if(window.LiquidGlassMount) window.LiquidGlassMount.nudge('pill', 620); }catch(e){}
 }
 /* v12: Liquid Glass .interactive() — 포인터를 따라 미끄러지는 스페큘러(--lg-x / --lg-y)와
    젤리 프레스. 유리 표면(.tabs · .tabs-more · .lg · .lg-clear)과 그 안의 조작 컨트롤
@@ -2439,6 +2467,7 @@ function showTab(name){
     document.documentElement.setAttribute('data-screen', 'panel');
   }
   applySlideMode();
+  try{ if(window.LiquidGlassMount){ window.LiquidGlassMount.refresh(); window.LiquidGlassMount.nudge('bar,pill', 420); } }catch(e){}
 }
 function switchTab(name, smooth){
   showTab(name);
@@ -2497,6 +2526,7 @@ function initTracks(){
 function onResize(){
   layoutVars();
   if(typeof syncTabPill === 'function') syncTabPill(false);
+  try{ if(window.LiquidGlassMount) window.LiquidGlassMount.refresh(); }catch(e){}
   const root = document.documentElement;
   if(root && root.getAttribute && root.getAttribute('data-tab') === 'itinerary' && root.getAttribute('data-screen') === 'day'){
     goDay(curDay, false);
@@ -2759,11 +2789,13 @@ function openLightbox(id, idx){
     }
   }
   document.getElementById('lbClose').focus();
+  try{ if(window.LiquidGlassMount){ window.LiquidGlassMount.refresh(); window.LiquidGlassMount.nudge('clear', 360); } }catch(e){}
 }
 function closeLightbox(){
   const lb = document.getElementById('lightbox');
   if(!lb || lb.hidden) return;
   lb.hidden = true;
+  try{ if(window.LiquidGlassMount) window.LiquidGlassMount.refresh(); }catch(e){}
   document.body.style.overflow = '';
   const stage = document.getElementById('lbStage');
   if(stage){ stage.classList.remove('mapzoom'); stage.classList.remove('sheetzoom'); }

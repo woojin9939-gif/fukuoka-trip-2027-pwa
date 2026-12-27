@@ -1981,12 +1981,15 @@
         gateRoot.replaceChildren(signing ? signupView() : loginView());
         gateRoot.dataset.view = signing ? 'signup' : 'login';
         if (gate) gate.hidden = false;
+        /* v13: WebGL2 리퀴드 글래스 — 새로 그린 로그인/가입 카드(.login-card)를 엔진에 붙인다 */
+        try{ if(window.LiquidGlassMount){ window.LiquidGlassMount.refresh(); window.LiquidGlassMount.nudge('auth', 180); } }catch(e){}
         notifyAuth(false);
         return;
       }
       gateRoot.replaceChildren(onboardingView());
       gateRoot.dataset.view = 'onboarding';
       if (gate) gate.hidden = false;
+      try{ if(window.LiquidGlassMount){ window.LiquidGlassMount.refresh(); window.LiquidGlassMount.nudge('auth', 180); } }catch(e){}
       notifyAuth(false);
       return;
     }
@@ -3311,6 +3314,8 @@
     lbBindSwipe(lbState);
     lbPaint(false);
     closeBtn.focus({ preventScroll: true });
+    /* v13: 가족 라이트박스의 clear 유리 조작(.lb-btn/.lb-nav/.lb-count)을 WebGL2 엔진에 붙인다 */
+    try{ if(window.LiquidGlassMount){ window.LiquidGlassMount.refresh(); window.LiquidGlassMount.nudge('clear', 320); } }catch(e){}
   }
 
   function lbPaint(animate) {
@@ -3445,6 +3450,7 @@
     lb.replaceChildren();
     lb.hidden = true;
     document.documentElement.classList.remove('fb-lb-open');
+    try{ if(window.LiquidGlassMount) window.LiquidGlassMount.refresh(); }catch(e){}
   }
 
   /* ══════════════════════════════════════════════════════════════════════════

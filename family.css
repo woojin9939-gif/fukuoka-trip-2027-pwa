@@ -1094,12 +1094,16 @@ html[data-theme="dark"] .fb-scope {
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
+  flex: 0 0 auto;
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
+  aspect-ratio: 1 / 1;
   padding: 0;
   border-radius: 999px;
   display: grid;
   place-items: center;
+  line-height: 1;
   cursor: pointer;
 }
 .fb-scope .lb-nav .ic { display: inline-flex; }
