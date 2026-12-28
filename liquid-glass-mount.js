@@ -1,9 +1,28 @@
-/* liquid-glass-mount.js — v15 (후쿠오카·유후인 PWA)
+/* liquid-glass-mount.js — v16 (후쿠오카·유후인 PWA)
    The verbatim WebGL2 Liquid Glass engine (vendor/liquid-glass → liquid-glass-engine.js,
    MIT, bilalgursen/liquid-glass @ 2107a389cc0afecacc98e94c3ebb935123eea4d9) draws every
    glass surface on the page. This file is the vanilla-DOM adapter: it gives the engine host
    elements, a GlassLens per host (measured like upstream glass-layer.tsx), and a page
    snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
+
+   v16 (refraction accuracy — what is behind the glass is exactly what it bends):
+     • The backdrop is re-taken on any page change, not only on a scroll: attribute/character
+       mutations, CSS transitions and animations, <details> toggle, loads, clicks (scheduleChange
+       → invalidateBackdrops + nudge), a follow-up once a ~0.3–0.44 s transition lands, and
+       visualViewport changes. Before, a checklist opening or a tab panel switching under the
+       bar left the glass refracting the previous layout.
+     • #family-panel (position: fixed; inset: 0) sits inside <main>, whose box has no height in
+       panel mode: drawDom skips a zero-height box with all that is inside it, so the family
+       board never reached the snapshot (the bar bent the hero cover instead). It is now painted
+       after the page (FIXED_ROOTS / paintFixedRoots).
+     • Chromium drops a rounded clip that crosses the canvas edge (the snapshot is wiped after a
+       readback — the day-cover CTA pills have backdrop-filter). A box a snapshot edge would cut
+       is left out (cutBlur): it lies in the pad beside the glass, never behind it.
+     • paintBackdrop's region bottom is ly + h + padBottom (upstream glass-layer.tsx — an extra
+       padTop was there before).
+     • sigOf: host centre + size + scroll + behindSig() (the elements under the glass and where
+       they sit) — an inner scroll (#family-panel, .tslide) or a layout shift under the glass
+       changes it. The lifted lens's page is invalidated too (tb.invalidate / checkBehind).
 
    Hosts:
      • .tabs + its lifted lens  v15 GlassTabBar — bottom floating bar (hybrid frosted face,
@@ -103,10 +122,76 @@
   var scanTimer = 0, trackRaf = 0, trackUntil = 0, trackKeys = null, resurrectT = 0, scrolls = 0, lostCount = 0, resurrects = 0;
 
   function dprOf() { return Math.min(window.devicePixelRatio || 1, 2); }
-  /** Changes whenever what lies behind the glass may have moved (host rect/size, scroll). */
+  /** What lies behind the glass: the elements under it and where they sit. Changes with any scroll
+      (the page's or a panel's own, e.g. #family-panel · .tslide) or any layout shift under the glass. */
+  function behindSig(host, r) {
+    try {
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var spread = Math.min(r.width * 0.28, 120);
+      var pts = [[cx, cy], [cx - spread, cy], [cx + spread, cy]];
+      var s = '';
+      for (var i = 0; i < pts.length; i++) {
+        var stack = doc.elementsFromPoint(pts[i][0], pts[i][1]);
+        var hit = null;
+        for (var j = 0; j < stack.length; j++) {
+          var e = stack[j];
+          if (e === host || host.contains(e) || e.hasAttribute('data-lg-canvas') || (e.classList && e.classList.contains('tabs-wrap'))) continue;
+          hit = e; break;
+        }
+        if (hit) { var b = hit.getBoundingClientRect(); s += '|' + (hit.id || (typeof hit.className === 'string' ? hit.className : hit.tagName)) + '@' + Math.round(b.top) + ',' + Math.round(b.left); }
+        else s += '|-';
+      }
+      return s;
+    } catch (e) { return ''; }
+  }
+  /** Changes whenever what lies behind the glass may have moved (host place/size, scroll, layout under it). */
   function sigOf(host) {
     var r = host.getBoundingClientRect();
-    return Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height) + '|' + host.offsetWidth + 'x' + host.offsetHeight + '|' + Math.round(window.scrollX) + ',' + Math.round(window.scrollY);
+    return Math.round(r.left + r.width / 2) + ',' + Math.round(r.top + r.height / 2) + '|' + host.offsetWidth + 'x' + host.offsetHeight + '|' + Math.round(window.scrollX) + ',' + Math.round(window.scrollY) + behindSig(host, r);
+  }
+  /** Chromium's canvas drops its rounded clip when that box is cut by the canvas edge (the snapshot
+      comes out wiped), so a box with a backdrop-filter that the snapshot's edge would cut is left
+      out: it straddles the pad beside the glass, not what sits behind it. */
+  function cutBlur(el, box) {
+    try {
+      if (!el || el.nodeType !== 1) return false;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return false;
+      if (!(r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom)) return false;
+      if (r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom) return false;
+      var cs = getComputedStyle(el);
+      var bf = cs.backdropFilter || cs.webkitBackdropFilter || 'none';
+      return bf !== 'none' && bf !== '';
+    } catch (e) { return false; }
+  }
+  /** Fixed layers the body walk cannot reach: drawDom skips a box of no height together with everything
+      inside it, and #family-panel (position: fixed, inset: 0) lives inside <main>, whose height is 0 in
+      panel mode. Painted after the page, where they sit on screen, so the glass sees the board. */
+  var FIXED_ROOTS = ['#family-panel'];
+  function fixedRootsIn(region) {
+    var out = [];
+    for (var i = 0; i < FIXED_ROOTS.length; i++) {
+      var el = doc.querySelector(FIXED_ROOTS[i]);
+      if (!el) continue;
+      try {
+        var cs = getComputedStyle(el);
+        if (el.hidden || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.01) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        if (r.right <= region.left || r.left >= region.right || r.bottom <= region.top || r.top >= region.bottom) continue;
+        out.push(el);
+      } catch (e) {}
+    }
+    return out;
+  }
+  function paintFixedRoots(pc, opts) {
+    var roots = fixedRootsIn(opts.region || { left: -1e9, top: -1e9, right: 1e9, bottom: 1e9 });
+    for (var i = 0; i < roots.length; i++) LG.drawDom(pc, roots[i], opts);
+  }
+  function paintFixedRootsAround(pc, box, reach, skip, onStale) {
+    var region = { left: box.left - reach, top: box.top - reach, right: box.left + box.width + reach, bottom: box.top + box.height + reach };
+    var roots = fixedRootsIn(region);
+    for (var i = 0; i < roots.length; i++) LG.drawDom(pc, roots[i], { origin: { left: box.left, top: box.top }, region: region, skip: skip, onStale: onStale });
   }
   /** The WebGL2 context was lost (engine fell back to CSS): rebuild the engine once shortly after. */
   function scheduleResurrect() {
@@ -201,7 +286,7 @@
       var r = host.getBoundingClientRect();
       var lx = r.left + (r.width - w) / 2;
       var ly = r.top + (r.height - h) / 2;
-      var box = { left: lx - padX, top: ly - padTop, right: lx + w + padX, bottom: ly + h + padTop + padBottom };
+      var box = { left: lx - padX, top: ly - padTop, right: lx + w + padX, bottom: ly + h + padBottom };
       var fill = LG.rgbCss(state.surface);
       var page = state.page;
       if (!page.ctx) page.ctx = page.canvas.getContext('2d');
@@ -219,7 +304,9 @@
         pc.setTransform(1, 0, 0, 1, 0, 0);
         pc.clearRect(0, 0, devW, devH);
         pc.setTransform(D, 0, 0, D, 0, 0);
-        LG.drawDom(pc, doc.body, { origin: { left: box.left, top: box.top }, region: box, skip: skipFn, onStale: onStale });
+        var snopts = { origin: { left: box.left, top: box.top }, region: box, skip: function (el) { return skipFn(el) || cutBlur(el, box); }, onStale: onStale };
+        LG.drawDom(pc, doc.body, snopts);
+        paintFixedRoots(pc, snopts);
         same = LG.isSame();
       }
       back.save();
@@ -290,7 +377,10 @@
             paint: function (around, reach) {
               var r = host.getBoundingClientRect();
               var box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX, height: h + padTop + padBottom };
-              LG.drawAround(around, doc.body, box, reach, { skip: skipFn, onStale: onStale });
+              var rbox = { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height };
+              var rskip = function (el) { return skipFn(el) || cutBlur(el, rbox); };
+              LG.drawAround(around, doc.body, box, reach, { skip: rskip, onStale: onStale });
+              paintFixedRootsAround(around, box, reach, rskip, onStale);
             }
           },
           refraction: {
@@ -398,8 +488,35 @@
     if (!mounted) { mountAll(); tabBarSync(); return; }
     scan();
     for (var i = 0; i < instances.length; i++) { instances[i].state.page.stale = true; instances[i].view.dirty = true; }
-    if (tb) { tb.view.dirty = true; if (tb.now) { tb.view.repaint = true; } }
+    if (tb) { if (tb.invalidate) tb.invalidate(); tb.view.dirty = true; if (tb.now) { tb.view.repaint = true; } }
     if (engine) engine.wake();
+  }
+  /** The page under the glass changed without a scroll (a class, a transition, new content):
+      take every visible host's picture again on the next frame. */
+  function invalidateBackdrops() {
+    if (!mounted || !engine) return;
+    for (var i = 0; i < instances.length; i++) {
+      var it = instances[i];
+      if (!it.view.visible) continue;
+      it.state.page.stale = true;
+      it.view.repaint = true;
+    }
+    if (tb && tb.invalidate) tb.invalidate();
+    engine.wake();
+  }
+  var changeT = 0, change2T = 0;
+  /** A page change was heard: refresh the pictures now, track while a transition runs, and once more
+      when a transition of the kit's length (~0.3–0.44 s) has landed. */
+  function scheduleChange() {
+    if (!mounted || changeT) return;
+    changeT = setTimeout(function () {
+      changeT = 0;
+      if (!mounted) return;
+      invalidateBackdrops();
+      nudge('all', 650);
+      if (change2T) clearTimeout(change2T);
+      change2T = setTimeout(function () { change2T = 0; if (mounted) invalidateBackdrops(); }, 420);
+    }, 50);
   }
 
   function nudge(key, ms) {
@@ -410,6 +527,7 @@
     if (trackKeys === null) trackKeys = keys;
     else if (keys) trackKeys = trackKeys.concat(keys);
   }
+  var trackTickN = 0;
   function trackTick() {
     trackRaf = 0;
     if (!mounted || !engine) return;
@@ -420,9 +538,14 @@
         var it = instances[j];
         if (it.view.visible && sigOf(it.host) !== it.state.page.sig) it.view.dirty = true;
       }
+      if (tb && tb.checkBehind) tb.checkBehind();
       engine.wake();
       return;
     }
+    trackTickN++;
+    /* A transition may be moving something the signature does not sample (a row opening inside
+       the card under the glass): take the pictures again every few frames while tracking. */
+    if (trackTickN % 5 === 0) invalidateBackdrops();
     for (var i = 0; i < instances.length; i++) {
       var inst = instances[i];
       if (!inst.view.visible) continue;
@@ -432,6 +555,7 @@
       inst.state.page.stale = true;
       inst.view.repaint = true;
     }
+    if (tb && tb.checkBehind) tb.checkBehind();
     engine.wake();
     trackRaf = requestAnimationFrame(trackTick);
   }
@@ -457,9 +581,21 @@
   }
 
   var obs = null;
+  /** Our own bar writes its motion onto .tabs and the pill every frame: none of it is a page change. */
+  function ownGlassNode(node) {
+    if (!node) return false;
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || !el.closest) return false;
+    if (el.closest('.tabs')) return true;
+    if (el.hasAttribute && el.hasAttribute('data-lg-canvas')) return true;
+    return false;
+  }
   function watchDom() {
     if (obs || typeof MutationObserver === 'undefined') return;
-    obs = new MutationObserver(function () {
+    obs = new MutationObserver(function (records) {
+      var changed = false;
+      for (var i = 0; i < records.length; i++) { if (!ownGlassNode(records[i].target)) { changed = true; break; } }
+      if (changed) scheduleChange();
       /* throttle (not debounce): a busy board keeps mutating, and the scan still runs within ~80ms */
       if (scanTimer) return;
       scanTimer = setTimeout(function () {
@@ -467,7 +603,7 @@
         if (mounted) { scan(); if (engine) engine.wake(); }
       }, 80);
     });
-    try { obs.observe(doc.body, { childList: true, subtree: true }); } catch (e) {}
+    try { obs.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true }); } catch (e) {}
   }
 
   function init() {
@@ -478,6 +614,20 @@
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('resize', function () { refresh(); nudge('all', 320); tabBarSync(); }, { passive: true });
     doc.addEventListener('visibilitychange', function () { if (!doc.hidden) refresh(); });
+    /* Layout changes with no scroll (a checklist or <details> opening, a tab panel switching, a CSS
+       transition or entrance): take the pictures again once it lands and while it runs. */
+    var onPageChange = function (e) {
+      if (!mounted) return;
+      if (e && e.target && ownGlassNode(e.target)) return;
+      scheduleChange();
+    };
+    var pageEvents = ['transitionrun', 'transitionend', 'transitioncancel', 'animationend', 'animationcancel', 'toggle', 'load', 'error', 'pointerup', 'click', 'change', 'input', 'focusin'];
+    for (var pe = 0; pe < pageEvents.length; pe++) doc.addEventListener(pageEvents[pe], onPageChange, { capture: true, passive: true });
+    if (window.visualViewport) {
+      var onVV = function () { if (mounted) { refresh(); nudge('all', 300); } };
+      window.visualViewport.addEventListener('resize', onVV, { passive: true });
+      window.visualViewport.addEventListener('scroll', onVV, { passive: true });
+    }
     if (doc.fonts && doc.fonts.ready) { try { doc.fonts.ready.then(function () { refresh(); }); } catch (e) {} }
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-reduced-transparency: reduce)');
@@ -918,6 +1068,7 @@
 
     // What the lens shows: the page behind the bar and the tabs, each pictured once a press.
     var page = { canvas: doc.createElement('canvas'), stale: true };
+    var pageSig = '';
     var labels = { canvas: doc.createElement('canvas'), stale: true, shown: false };
     var surface = [1, 1, 1];
     var pillColor = '';
@@ -937,6 +1088,7 @@
     };
     var takePage = function () {
       page.stale = false;
+      pageSig = sigOf(host);
       tbCounters.pageTakes++;
       var s = eng.resolveColor(LG.surfaceColorOf(host.parentElement));
       surface = [s[0], s[1], s[2]];
@@ -946,12 +1098,15 @@
       var pc = fit(page.canvas, size.w + 2 * x, size.h + 2 * y);
       pc.fillStyle = LG.rgbCss(surface);
       pc.fillRect(0, 0, size.w + 2 * x, size.h + 2 * y);
-      LG.drawDom(pc, doc.body, {
+      var pbox = { left: at.left - x, top: at.top - y, right: at.left + size.w + x, bottom: at.top + size.h + y };
+      var popts = {
         origin: { left: at.left - x, top: at.top - y },
-        region: { left: at.left - x, top: at.top - y, right: at.left + size.w + x, bottom: at.top + size.h + y },
-        skip: function (el) { return el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas'); },
+        region: pbox,
+        skip: function (el) { return el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas') || cutBlur(el, pbox); },
         onStale: function () { page.stale = true; again(); }
-      });
+      };
+      LG.drawDom(pc, doc.body, popts);
+      paintFixedRoots(pc, popts);
     };
     var takeLabels = function () {
       labels.stale = labels.shown = false;
@@ -1107,10 +1262,11 @@
             height: size.h,
             paint: function (around, reach) {
               var a = restAt();
-              LG.drawAround(around, doc.body, { left: a.left - TAB_PAD.x, top: a.top - TAB_PAD.top, width: width, height: height }, reach, {
-                skip: function (el) { return el === canvas || el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas'); },
-                onStale: again
-              });
+              var rbox = { left: a.left - TAB_PAD.x, top: a.top - TAB_PAD.top, width: width, height: height };
+              var rv = { left: rbox.left, top: rbox.top, right: rbox.left + width, bottom: rbox.top + height };
+              var rskip = function (el) { return el === canvas || el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas') || cutBlur(el, rv); };
+              LG.drawAround(around, doc.body, rbox, reach, { skip: rskip, onStale: again });
+              paintFixedRootsAround(around, rbox, reach, rskip, again);
             }
           },
           screenX: at.left + bar.x + size.w / 2 + (lens.x - size.w / 2) * bar.sx,
@@ -1130,7 +1286,11 @@
       engine: eng, host: host, pill: pill, canvas: canvas, view: view, motion: motion,
       get size() { return size; }, get now() { return now; }, get stopDriving() { return stopDriving; },
       lensFrames: function () { return tbLensFrames; },
-      pillHeight: pillHeight
+      pillHeight: pillHeight,
+      /** The page behind the bar changed (layout, transition, new content): the lens takes its picture again. */
+      invalidate: function () { page.stale = true; again(); },
+      /** While a transition runs: what is behind the bar changed → take the lens's picture again. */
+      checkBehind: function () { var s = sigOf(host); if (s !== pageSig && now) { pageSig = s; page.stale = true; again(); } }
     };
 
     var selectRef = function (i) {
