@@ -1,9 +1,22 @@
-/* liquid-glass-mount.js — v18 (후쿠오카·유후인 PWA)
+/* liquid-glass-mount.js — v19 (후쿠오카·유후인 PWA)
    The verbatim WebGL2 Liquid Glass engine (vendor/liquid-glass → liquid-glass-engine.js,
    MIT, bilalgursen/liquid-glass @ 2107a389cc0afecacc98e94c3ebb935123eea4d9) draws every
    glass surface on the page. This file is the vanilla-DOM adapter: it gives the engine host
    elements, a GlassLens per host (measured like upstream glass-layer.tsx), and a page
    snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
+
+   v19 (Unified white glass — one fixed recipe taken from the user's IMG_7100, no tone flipping):
+     • Every host — .tabs bar, #tabMoreMenu popover, lightbox controls, login cards and the
+       .lg-btn* buttons — draws the SAME soft translucent white glass: refraction.blur 2 CSS px
+       (a soft frosted veil — blur(2px) like the CSS fallback), frost (white tint cover) from CSS
+       --glass-cover (0.40), tune.saturation 1.5, 1 px white specular rim (--glass-border*).
+     • No adaptive tone: the v18 sampler that set data-glass-tone ('dark' | 'light') and swapped
+       --glass-tint / --glass-cover / ink colours while scrolling is gone — nothing flips any more.
+     • html.lg-scroll (iOS scroll-time CSS fallback) uses the very same numbers (blur(2px)
+       saturate(1.5), rgba(255,255,255,.40), white rim), so starting and stopping a scroll shows
+       the same glass.
+     • Ink stays dark navy / ocean blue (#03045e / #023e8a) on the white glass everywhere; only the
+       primary blue CTA (.lg-btn — 로그인 · 번역하기) keeps its ocean-blue tint (static).
 
    v18 (Clear Liquid Glass — iOS 26 Clear: crystal-clear center, optical rim, adaptive tone):
      • Every host — .tabs bar, #tabMoreMenu popover, lightbox controls, login cards and the
@@ -153,27 +166,30 @@
   // ── which hosts get the WebGL2 engine glass ─────────────────────────────────────────────
   // (v15: the tab bar `.tabs` and its lifted lens are mounted by attachTabBar below — the
   //  GlassTabBar port — not through this list.)
-  // v18: every host is `liquid` (Clear) optical glass. No face: refraction + rim light only.
+  // v19: every host is `liquid` optical glass with ONE fixed white-glass recipe (spec.blur = CSS px
+  // sigma of the frosted veil, spec.tune.saturation, frost/tint/rim from CSS --glass-*). No adaptive
+  // tone: there is no `adaptive` flag any more, so no host ever gets data-glass-tone.
   //   refract / bevel : design units (unit = h / 120) — the pull at the rim
   //   blurCenter / blurEdge : mip LOD offsets (0 = sharp); blur below is a CSS-px sigma (0 = sharp)
-  //   adaptive / toneCut : sample the snapshot luma and set data-glass-tone ('light' | 'dark')
+  //   blur  / tune     : CSS-px sigma of the frosted veil (1.7) + tune (saturation 1.5, bendDepth .16, reflection 0)
   //   CSS --glass-tint / --glass-cover / --glass-border* / --glass-outline* drive tint + rim
+  var WHITE_TUNE = { saturation: 1.5, bendDepth: 0.16, reflection: 0 };
   var SPECS = [
-    // v18: 더보기 popover — Clear liquid glass; adapts tint & ink to the DAY cover or the cards behind it
-    { key: 'more', sel: '#tabMoreMenu', surface: 'liquid', floating: true, adaptive: true, toneCut: 0.42, pointerLight: false, swell: false,
-      refract: 18, magnify: 0, dispersion: 0.08, blurCenter: 0, blurEdge: 2.2, bevelMul: 0.8, bandMul: 0.42 },
-    // v18: Lightbox controls (trip + family) — Clear glass over the media (white ink; tint deepens on bright photos)
+    // v19: 더보기 popover — unified white glass (blur 2 px, white veil .40, saturate 1.5)
+    { key: 'more', sel: '#tabMoreMenu', surface: 'liquid', floating: true, pointerLight: false, swell: false,
+      refract: 12, magnify: 0, dispersion: 0.06, blurCenter: 0, blurEdge: 0, blur: 1.7, bevelMul: 0.8, bandMul: 0.42, tune: WHITE_TUNE },
+    // v19: Lightbox controls (trip + family) — same white glass, dark navy ink
     { key: 'clear', sel: '.lb-nav.lg-clear, .lb-btn.lg-clear, .lb-count.lg-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true,
-      adaptive: true, toneCut: 0.42, refract: 30, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.2 },
-    // v18: Login / onboarding cards — Clear glass over the ocean-blue gate (#ade8f4): white tint, bent rim
-    { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'liquid', floating: false, adaptive: false, pointerLight: false, swell: false,
-      refract: 14, magnify: 0, dispersion: 0.06, blurCenter: 0, blurEdge: 1.2, bevelMul: 0.75, bandMul: 0.5 },
-    // v18: Liquid Glass buttons (.lg-btn / .lg-btn-light / .lg-btn-dark) — Clear glass, tint & ink from CSS per tone
-    { key: 'btn', sel: '.lg-btn:not(.lg-static)', surface: 'liquid', floating: true, adaptive: true, toneCut: 0.42, pointerLight: true, swell: true, button: 'auto', lazy: true,
-      refract: 40, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.3 },
-    // v18: Clear glass buttons over the DAY cover (.lg-btn-clear) — bend the cover behind
-    { key: 'btnclear', sel: '.lg-btn-clear', surface: 'liquid', adaptive: true, toneCut: 0.42, button: 'auto', pointerLight: true, swell: true, lazy: true,
-      refract: 40, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.3 }
+      refract: 18, magnify: 0, dispersion: 0.08, blurCenter: 0, blurEdge: 0, blur: 1.7, tune: WHITE_TUNE },
+    // v19: Login / onboarding cards — same white glass over the ocean-blue gate (#ade8f4)
+    { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'liquid', floating: false, pointerLight: false, swell: false,
+      refract: 8, magnify: 0, dispersion: 0.05, blurCenter: 0, blurEdge: 0, blur: 1.7, bevelMul: 0.75, bandMul: 0.5, tune: WHITE_TUNE },
+    // v19: Glass buttons (.lg-btn / .lg-btn-light / .lg-btn-dark) — white glass (primary .lg-btn tinted blue by CSS)
+    { key: 'btn', sel: '.lg-btn:not(.lg-static)', surface: 'liquid', floating: true, pointerLight: true, swell: true, button: 'auto', lazy: true,
+      refract: 20, magnify: 0, dispersion: 0.08, blurCenter: 0, blurEdge: 0, blur: 1.7, tune: WHITE_TUNE },
+    // v19: Glass buttons over the DAY cover (.lg-btn-clear) — same white glass
+    { key: 'btnclear', sel: '.lg-btn-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true, lazy: true,
+      refract: 20, magnify: 0, dispersion: 0.08, blurCenter: 0, blurEdge: 0, blur: 1.7, tune: WHITE_TUNE }
   ];
 
   var engine = null;
@@ -227,37 +243,9 @@
     var r = host.getBoundingClientRect();
     return Math.round(r.left + r.width / 2) + ',' + Math.round(r.top + r.height / 2) + '|' + host.offsetWidth + 'x' + host.offsetHeight + '|' + Math.round(window.scrollX) + ',' + Math.round(window.scrollY) + behindSig(host, r);
   }
-  // ── v18: adaptive tone & CSS-driven clear glass look ─────────────────────────────────────
-  var lumaCan = null, lumaCtx = null;
-  /** Mean luma (0..1) of a rectangle of a snapshot canvas (device px) — 6×3 samples, cheap. */
-  function sampleLuma(pageCtx, x0, y0, x1, y1) {
-    try {
-      var cv = pageCtx.canvas, cw = cv.width, ch = cv.height;
-      x0 = Math.max(0, Math.min(cw - 1, Math.round(x0))); y0 = Math.max(0, Math.min(ch - 1, Math.round(y0)));
-      x1 = Math.max(x0 + 1, Math.min(cw, Math.round(x1))); y1 = Math.max(y0 + 1, Math.min(ch, Math.round(y1)));
-      if (x1 - x0 < 1 || y1 - y0 < 1) return null;
-      if (!lumaCan) {
-        lumaCan = doc.createElement('canvas'); lumaCan.width = 6; lumaCan.height = 3;
-        lumaCtx = lumaCan.getContext('2d', { willReadFrequently: true });
-      }
-      if (!lumaCtx) return null;
-      lumaCtx.clearRect(0, 0, 6, 3);
-      lumaCtx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, 6, 3);
-      var d = lumaCtx.getImageData(0, 0, 6, 3).data;
-      // (alpha-weighted: a snapshot clipped by the viewport edge has empty pixels — they say nothing)
-      var s = 0, a = 0;
-      for (var i = 0, p = 0; p < 18; p++, i += 4) {
-        var al = d[i + 3];
-        if (al < 8) continue;
-        s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * al;
-        a += al;
-      }
-      if (a < 18 * 255 * 0.5) return null;
-      return s / a / 255;
-    } catch (e) { return null; }
-  }
+  // ── v19: CSS-driven white glass look (one fixed recipe, no tone switching) ─────────────────
   /** Read the host's CSS look: --glass-tint (tint colour), --glass-cover (tint cover 0..1), the rim
-      hairline (--glass-border* / --glass-outline*). CSS swaps them per [data-glass-tone] (v18). */
+      hairline (--glass-border* / --glass-outline*). Every host uses the same white-glass values (v19). */
   function readLook(host, state, spec) {
     var st = getComputedStyle(host);
     var custom = (st.getPropertyValue('--glass-tint') || '').trim();
@@ -289,18 +277,7 @@
       state.outline = { color: [ocr[0], ocr[1], ocr[2]], alpha: clamp(oa), width: isFinite(ow) && ow > 0 ? ow : 1 };
     } else state.outline = null;
   }
-  /** Adopt the tone sampled behind the host ('dark' | 'light'): swaps the CSS look, asks for a redraw. */
-  function applyTone(host, spec, state, view, tone) {
-    if (state.tone === tone && host.getAttribute('data-glass-tone') === tone) return false;
-    state.tone = tone;
-    if (host.getAttribute('data-glass-tone') !== tone) host.setAttribute('data-glass-tone', tone);
-    readLook(host, state, spec);
-    view.dirty = true;
-    view.repaint = true;
-    if (host === (tb && tb.host) && tb.onTone) { try { tb.onTone(); } catch (e) {} }
-    if (engine) engine.wake();
-    return true;
-  }
+  /** v19: no adaptive tone — every host keeps its one CSS look (data-glass-tone is never set). */
   /** Chromium's canvas drops its rounded clip when that box is cut by the canvas edge (the snapshot
       comes out wiped), so a box with a backdrop-filter that the snapshot's edge would cut is left
       out: it straddles the pad beside the glass, not what sits behind it. */
@@ -479,15 +456,7 @@
         LG.drawDom(pc, doc.body, snopts);
         paintFixedRoots(pc, snopts);
         same = LG.isSame();
-        /* v18: adaptive tone — what is the mean luma of the snapshot right behind the host? */
-        if (spec.adaptive) {
-          var ix = w * D * 0.12, iy = h * D * 0.16;
-          var lum = sampleLuma(page.ctx, padX * D + ix, padTop * D + iy, (padX + w) * D - ix, (padTop + h) * D - iy);
-          if (lum !== null) {
-            var tone = lum < (spec.toneCut === undefined ? 0.42 : spec.toneCut) ? 'dark' : 'light';
-            applyTone(host, spec, state, view, tone);
-          }
-        }
+        /* v19: no adaptive tone — the host's look is fixed in CSS (white glass). */
       }
       back.save();
       back.translate(padX, padTop);
@@ -569,8 +538,8 @@
               paintFixedRootsAround(around, box, reach, rskip, onStale);
             }
           },
-          /* v18: Clear (liquid) optical glass — sharp centre (blurCenter 0, blur 0), bent rim
-             (refract / bevel), tint cover from CSS --glass-cover (state.own), no face at all. */
+          /* v19: unified white glass — soft frosted veil (spec.blur = CSS px sigma → refraction.blur),
+             tint cover from CSS --glass-cover (state.own), tune.saturation 1.5, rim from CSS. */
           refraction: {
             front: false,
             paint: paintBackdrop,
@@ -580,7 +549,7 @@
             blurCenter: state.blurCenter === undefined ? (spec.blurCenter === undefined ? 0 : spec.blurCenter) : state.blurCenter,
             blurEdge: spec.blurEdge === undefined ? 1.3 : spec.blurEdge,
             frost: face ? 0 : state.own,
-            blur: face ? (face.frost == null ? FROSTED.frost : face.frost) : 0
+            blur: face ? (face.frost == null ? FROSTED.frost : face.frost) : (spec.blur === undefined ? 0 : spec.blur)
           },
           screenX: rect.left + rect.width / 2,
           screenY: rect.top + rect.height / 2,
@@ -947,10 +916,10 @@
   var TAB_COVERS = 0.25;                          // from here on the lens covers what is under it
   var TAB_FLASH = 0.05;                          // v18: clear glass darkens easily — a whisper of button light on a press (0.25 blew the navy bar electric blue)
   var TAB_SHADE = (80 * 1.35) / 120;              // the lens shaded as GlassLens is when open
-  // v18: the bar itself is Clear (liquid) optical glass too — no frosted face. Its tint cover, rim
-  // hairline and label colours come from CSS per [data-glass-tone] (adaptive sampler in mountHost).
-  var TAB_BAR_SPEC = { key: 'bar', sel: '.tabs', surface: 'liquid', floating: true, adaptive: true, toneCut: 0.42, flash: TAB_FLASH, pointerLight: false, swell: false, stretch: TAB_STRETCH,
-    refract: 42, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.3 };
+  // v19: the bar itself is the unified white glass — its tint cover (refraction.frost .40), 2 px frost
+  // blur, 1.5 saturation, rim hairline and label colours come from CSS. No adaptive tone.
+  var TAB_BAR_SPEC = { key: 'bar', sel: '.tabs', surface: 'liquid', floating: true, flash: TAB_FLASH, pointerLight: false, swell: false, stretch: TAB_STRETCH,
+    refract: 20, magnify: 0, dispersion: 0.08, blurCenter: 0, blurEdge: 0, blur: 1.7, tune: WHITE_TUNE };
 
   /** The bar's swell and pull, by its size: longer bars swell less, taller ones are heavier. (glass-tab-bar-motion.ts) */
   function tabWeigh(w, h) {
