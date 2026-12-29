@@ -441,7 +441,12 @@
       Object.keys(attrs).forEach((key) => {
         const v = attrs[key];
         if (v === null || v === undefined || v === false) return;
-        if (key === 'class') node.className = v;
+        if (key === 'class') {
+          // v17: 가족 보드·로그인 주 버튼은 리퀴드 글래스(liquid-glass-mount.js 의 .lg-btn) 호스트.
+          if (typeof v === 'string' && /(^|\s)btn\b/.test(v) && /(^|\s)btn-primary\b/.test(v)) node.className = v + ' lg-btn';
+          else if (typeof v === 'string' && /(^|\s)btn\b/.test(v) && /(^|\s)btn-google\b/.test(v)) node.className = v + ' lg-btn lg-btn-light';
+          else node.className = v;
+        }
         else if (key === 'text') node.textContent = v;
         else if (key === 'dataset') Object.assign(node.dataset, v);
         else if (key === 'style') {

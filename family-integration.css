@@ -80,3 +80,17 @@ html[data-tab="family"] .panel-family .board{padding-top:0;}
 @media (prefers-color-scheme: dark){
   #auth-gate{background-color:#ade8f4;}
 }
+
+/* ── 6. v17: 가족 보드·로그인 — 리퀴드 글래스 버튼 ──────────────────────────────────────────
+   · 주 버튼(.btn.lg-btn = btn-primary, .btn.lg-btn.lg-btn-light = btn-google)은 liquid-glass-mount.js
+     가 WebGL2 엔진 유리로 그리고(index.html 의 .lg-btn 규칙 + data-glass-ready),
+   · 보조 칩·세그먼트·작은 알약 조작은 같은 결의 유리 마감(반사 그라디언트 · 흰 림 · 헤어라인)을 CSS 로 입힌다. */
+.fb-scope .chip, .fb-scope .seg-btn, .fb-scope .me-pill, .fb-scope .act-btn, .fb-scope .folder-chip, .fb-scope .ob-tab{
+  background-image:linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.14) 44%, rgba(255,255,255,0) 62%);
+  box-shadow:0 2px 7px rgba(3,4,94,.10), inset 0 1px 0 rgba(255,255,255,.72);
+}
+.fb-scope .chip.active, .fb-scope .seg-btn.active{background-image:linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 60%);}
+.fb-scope .btn.lg-btn{border:1px solid rgba(255,255,255,.42) !important}
+.fb-scope .btn.lg-btn.lg-btn-light{border:1px solid rgba(2,62,138,.22) !important}
+#auth-gate .btn.lg-btn{border:1px solid rgba(255,255,255,.42) !important}
+#auth-gate .btn.lg-btn.lg-btn-light{border:1px solid rgba(2,62,138,.22) !important}

@@ -1,9 +1,31 @@
-/* liquid-glass-mount.js — v16 (후쿠오카·유후인 PWA)
+/* liquid-glass-mount.js — v17 (후쿠오카·유후인 PWA)
    The verbatim WebGL2 Liquid Glass engine (vendor/liquid-glass → liquid-glass-engine.js,
    MIT, bilalgursen/liquid-glass @ 2107a389cc0afecacc98e94c3ebb935123eea4d9) draws every
    glass surface on the page. This file is the vanilla-DOM adapter: it gives the engine host
    elements, a GlassLens per host (measured like upstream glass-layer.tsx), and a page
    snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
+
+   v17 (iPhone Home Screen PWA — the lifted lens, scroll-time accuracy, Liquid Glass buttons):
+     • Lifted lens rim: when the GlassTabBar lens lifts it grows taller than the 62 px bar and its
+       rim bends whatever lies a few px outside that edge. Upstream that is the raw page — a dark
+       crescent with rainbow fringing over a photo (what an iPhone showed on every tab tap). The
+       lens picture now continues the bar's own glass past its top and bottom edges inside the
+       lens's pad, so the rim bends glass instead of the night photo; the band is gone.
+     • Scroll-time native glass (iOS WebKit): while a vertical scroll is in flight the compositor
+       moves the page without waiting for script frames, so a WebGL picture taken on the main
+       thread would lag behind it. On iOS/WebKit (or via setNativeScroll) html.lg-scroll is put on
+       for the duration of the scroll: engine canvases step aside and the hosts show their native
+       CSS backdrop-filter glass, which follows the scroll in lock-step; when the scroll settles
+       the engine retakes the pictures and takes over again.
+     • Liquid Glass buttons (GlassButton-like): .lg-btn (tinted frosted glass — colour from CSS
+       --glass-tint / --glass-dye; blue, light, or dark navy variants) and .lg-btn-clear (liquid
+       glass over the DAY cover). Hosts are mounted lazily by an IntersectionObserver only while
+       near the viewport and released when far (one shared WebGL2 engine context serves the bar,
+       popover, lightbox, cards and every button; no per-button context).
+     • A host's picture no longer skips OTHER hosts' canvases (only its own glass layers): a
+       Liquid Glass button sitting behind the tab bar is refracted as it is on screen.
+     • Context-loss backoff (300 → 4000 ms) and the engine is only told about real page changes
+       (own canvas mounts / data-glass-ready flags no longer re-take every picture).
 
    v16 (refraction accuracy — what is behind the glass is exactly what it bends):
      • The backdrop is re-taken on any page change, not only on a scroll: attribute/character
@@ -30,6 +52,8 @@
      • #tabMoreMenu             더보기 popover           hybrid frosted face
      • .lb-*.lg-clear           lightbox controls       liquid clear glass over the photo
      • #auth-gate .login-card / .ob-card            frosted face over #ade8f4
+     • .lg-btn:not(.lg-static)  v17 Liquid Glass buttons — tinted frosted face (--glass-dye),
+                                lazy mounts; .lg-btn-clear — liquid glass over the DAY cover
 
    v15 GlassTabBar (ported from bilalgursen/liquid-glass `tab-bar.json`, MIT — the verbatim
    sources sit in vendor/liquid-glass/tab-bar/): motion constants & springs from
@@ -113,13 +137,35 @@
     // Lightbox controls (trip + family) — liquid clear glass over the media
     { key: 'clear', sel: '.lb-nav.lg-clear, .lb-btn.lg-clear, .lb-count.lg-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true },
     // Login / onboarding cards — frosted face over the ocean-blue gate (#ade8f4)
-    { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'frosted', floating: false, forceTint: '#ffffff', amount: 0.5, squircle: true, pointerLight: true, swell: false }
+    { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'frosted', floating: false, forceTint: '#ffffff', amount: 0.5, squircle: true, pointerLight: true, swell: false },
+    // v17: Liquid Glass buttons (tinted frosted glass — colour from the host's --glass-tint / --glass-dye)
+    { key: 'btn', sel: '.lg-btn:not(.lg-static)', surface: 'frosted', floating: true, amount: 0.5, pointerLight: true, swell: true, button: 'auto', lazy: true },
+    // v17: clear liquid-glass buttons over photos (hero / DAY cover) — bends the image behind it
+    { key: 'btnclear', sel: '.lg-btn-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true, lazy: true }
   ];
 
   var engine = null;
   var mounted = false;
   var instances = [];         // [{ host, spec, view, state, destroy }]
-  var scanTimer = 0, trackRaf = 0, trackUntil = 0, trackKeys = null, resurrectT = 0, scrolls = 0, lostCount = 0, resurrects = 0;
+  var scanTimer = 0, trackRaf = 0, trackUntil = 0, trackKeys = null, resurrectT = 0, scrolls = 0, lostCount = 0, resurrects = 0, lostStreak = 0;
+  // v17: lazy hosts (buttons) — mounted only while near the viewport, so an iPhone never holds dozens of
+  // glass views at once.
+  var lazyIO = null, lazyWanted = null;   // Map host -> spec
+  // v17: native-glass scroll mode. While a scroll is in flight on iOS WebKit the compositor scrolls without
+  // waiting for script frames; a WebGL picture taken on the main thread would lag behind the moving page.
+  // So while scrolling the engine canvases step aside (html.lg-scroll) and the hosts show their CSS
+  // backdrop-filter glass, which the compositor keeps in perfect lock-step with the scroll; the engine
+  // takes over again once the scroll has come to rest.
+  var lgScroll = false, scrollNativeT = 0, nativeScrollOverride = null;
+  function wantsNativeScroll() {
+    if (nativeScrollOverride !== null) return nativeScrollOverride;
+    try {
+      var ua = navigator.userAgent || '';
+      var iOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|OPR|Android/.test(ua);
+      return iOS || webkit;
+    } catch (e) { return false; }
+  }
 
   function dprOf() { return Math.min(window.devicePixelRatio || 1, 2); }
   /** What lies behind the glass: the elements under it and where they sit. Changes with any scroll
@@ -196,14 +242,17 @@
   /** The WebGL2 context was lost (engine fell back to CSS): rebuild the engine once shortly after. */
   function scheduleResurrect() {
     lostCount++;
+    lostStreak++;
     if (resurrectT) return;
+    // v17: back off when the context keeps dropping (a low-memory phone): 300, 600, 1200, 2400, 4000 ms.
+    var wait = Math.min(4000, 300 * Math.pow(2, Math.min(4, lostStreak - 1)));
     resurrectT = setTimeout(function () {
       resurrectT = 0;
       resurrects++;
       if (!mounted) return;
       unmountAll();
       mountAll();
-    }, 350);
+    }, wait);
   }
 
   // ── one host ─────────────────────────────────────────────────────────────────────────────
@@ -219,6 +268,7 @@
 
     host.setAttribute('data-lg-host', spec.key);
     if (spec.forceTint) host.style.setProperty('--glass-tint', spec.forceTint);
+    var firstDrawn = true;
 
     var state = {
       w: 0, h: 0, corner: null, corners: null, surface: [1, 1, 1], tc: [1, 1, 1], darkGlass: false,
@@ -228,7 +278,9 @@
       ready: false, frames: 0, snaps: 0
     };
     var skipRootOf = function () { return spec.skipAncestor ? host.closest(spec.skipAncestor) : null; };
-    var skipFn = function (el) { return el === host || el === skipRootOf() || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas'); };
+    /* v17: only this host's own glass layers are left out of its picture — another host's canvas (a
+       Liquid Glass button behind the bar, say) is part of the page it should refract. */
+    var skipFn = function (el) { return el === host || el === skipRootOf() || el.hasAttribute('data-glass-skip') || (el.hasAttribute('data-lg-canvas') && host.contains(el)); };
     var onStale = function () { state.page.stale = true; view.dirty = true; if (engine) engine.wake(); };
     /* The app rewrites some hosts' text with `textContent = …` (e.g. #lbCount "2 / 3"), which removes
        every child including our canvas. Put it back as the host's first child. */
@@ -264,8 +316,14 @@
       state.face = spec.surface === 'liquid' ? null : faceOf(spec.surface, w, h, state.darkGlass, !!spec.floating, spec.amount === undefined ? 0.5 : spec.amount);
       if (state.face && spec.squircle) state.face.squircle = true;
       /* GlassFace.tint (upstream API): a white veil over the frosted face so the forced-light bar and
-         popover keep black ink at 7:1+ even over a dark photo in dark mode. */
-      if (state.face && spec.veil) state.face.tint = { color: [1, 1, 1], alpha: spec.veil };
+         popover keep black ink at 7:1+ even over a dark photo in dark mode. v17: a coloured glass
+         button dyes its face with its own --glass-dye ("tinted glass", GlassButton material="tinted"). */
+      var dyeCss = (st.getPropertyValue('--glass-dye') || '').trim();
+      if (state.face && dyeCss) {
+        var dy = engine.resolveColor(dyeCss);
+        var da = parseFloat(st.getPropertyValue('--glass-dye-alpha'));
+        state.face.tint = { color: [dy[0], dy[1], dy[2]], alpha: isFinite(da) ? clamp(da) : 0.86 };
+      } else if (state.face && spec.veil) state.face.tint = { color: [1, 1, 1], alpha: spec.veil };
       // room around the glass in its canvas (GlassLayer: no droplets, no pull/stretch)
       var faceRoom = state.face ? Math.ceil(2.5 * Math.max(FROSTED.frost, state.face.frost == null ? 0 : state.face.frost, state.face.shadow.sigma)) + 2 : 0;
       // v15: room for the stretch GlassTabBar's bar makes when pulled past an end (glass-layer.tsx `most`).
@@ -401,9 +459,13 @@
       },
       drawn: function () {
         state.frames++;
+        if (!state.ready) lostStreak = 0;
         if (state.ready) return;
         state.ready = true;
         host.setAttribute('data-glass-ready', '');
+        // v17: the host just changed how it looks (CSS glass → engine canvas): pictures of the page
+        // behind other glass (the tab bar, a popover) are taken again on the next frame.
+        if (firstDrawn) { firstDrawn = false; invalidateBackdrops(); }
       },
       lost: function () {
         state.ready = false;
@@ -461,8 +523,37 @@
     mounted = false;
     for (var i = 0; i < instances.length; i++) { try { instances[i].destroy(); } catch (e) {} }
     instances = [];
+    if (lazyIO) { try { lazyIO.disconnect(); } catch (e) {} }
+    lazyWanted = null;
   }
 
+  function instanceOf(host) {
+    for (var j = 0; j < instances.length; j++) if (instances[j].host === host) return instances[j];
+    return null;
+  }
+  /** v17: a lazy host (a button) is mounted while it is near the viewport and let go once it is far. */
+  function unwatchLazy(host, spec) {
+    if (instanceOf(host)) return;
+    if (!lazyIO) {
+      lazyIO = new IntersectionObserver(function (entries) {
+        if (!mounted) return;
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i], h = e.target, sp = lazyWanted && lazyWanted.get(h);
+          if (!sp || !h.isConnected) continue;
+          if (e.isIntersecting) {
+            if (!instanceOf(h)) { var inst = mountHost(h, sp); if (inst) instances.push(inst); }
+          } else {
+            var it = instanceOf(h);
+            if (it) { try { it.destroy(); } catch (err) {} instances.splice(instances.indexOf(it), 1); }
+          }
+        }
+        if (engine) engine.wake();
+      }, { rootMargin: '160px 0px 160px 0px' });
+    }
+    if (!lazyWanted) lazyWanted = new Map();
+    if (lazyWanted.get(host) !== spec) { lazyWanted.set(host, spec); try { lazyIO.observe(host); } catch (e) {} }
+    else if (!instanceOf(host)) { try { lazyIO.observe(host); } catch (e) {} }
+  }
   function scan() {
     if (!mounted || !engine) return;
     for (var s = 0; s < SPECS.length; s++) {
@@ -471,9 +562,8 @@
       try { nodes = doc.querySelectorAll(spec.sel); } catch (e) { continue; }
       for (var i = 0; i < nodes.length; i++) {
         var host = nodes[i];
-        var found = false;
-        for (var j = 0; j < instances.length; j++) if (instances[j].host === host) { found = true; break; }
-        if (found) continue;
+        if (spec.lazy) { unwatchLazy(host, spec); continue; }
+        if (instanceOf(host)) continue;
         var inst = mountHost(host, spec);
         if (inst) instances.push(inst);
       }
@@ -562,9 +652,42 @@
 
   // ── global listeners ────────────────────────────────────────────────────────────────────
   var scrollSettle = 0;
-  function onScroll() {
+  /** v17: while a scroll is running on iOS WebKit, let the CSS (compositor) glass stand in. */
+  function enterNativeScroll() {
+    if (!lgScroll) { lgScroll = true; doc.documentElement.classList.add('lg-scroll'); }
+    clearTimeout(scrollNativeT);
+    scrollNativeT = setTimeout(function () {
+      if (mounted && engine) {
+        invalidateBackdrops();
+        for (var i = 0; i < instances.length; i++) { if (instances[i].view.visible) instances[i].view.dirty = true; }
+        engine.wake();
+      }
+      scrollNativeT = setTimeout(function () {
+        scrollNativeT = 0;
+        if (!lgScroll) return;
+        lgScroll = false;
+        doc.documentElement.classList.remove('lg-scroll');
+        if (mounted && engine) engine.wake();
+      }, 70);
+    }, 140);
+  }
+  var scrollTops = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function onScroll(e) {
     if (!mounted || !engine) return;
     scrolls++;
+    var vertical = true;
+    try {
+      var t = e && e.target;
+      if (t && t.nodeType === 1 && t !== doc.documentElement && t !== doc.body) {
+        // horizontal strips (hero slides, photo strips, chip rows) never move glass-covered content
+        if (t.scrollHeight <= t.clientHeight + 1) vertical = false;
+        var st = Math.round(t.scrollTop);
+        var prev = scrollTops ? scrollTops.get(t) : undefined;
+        if (scrollTops) scrollTops.set(t, st);
+        if (vertical && prev !== undefined && prev === st) vertical = false;
+      }
+    } catch (err) {}
+    if (vertical && wantsNativeScroll()) enterNativeScroll();
     for (var i = 0; i < instances.length; i++) {
       var inst = instances[i];
       if (!inst.view.visible) continue;
@@ -590,11 +713,35 @@
     if (el.hasAttribute && el.hasAttribute('data-lg-canvas')) return true;
     return false;
   }
+  /** v17: a mutation our own engine glass makes (mounting a button's canvas, its data-glass-ready
+      flag, a host's own style) is not a page change and must not re-take every picture. */
+  function ownGlassRecord(rec) {
+    if (ownGlassNode(rec.target)) return true;
+    if (rec.type === 'attributes') {
+      var an = rec.attributeName;
+      if (an === 'data-glass-ready' || an === 'data-lg-host') return true;
+      if (an === 'style' && rec.target && rec.target.hasAttribute && rec.target.hasAttribute('data-lg-host')) {
+        // the engine writes a host's style only for a pull/stretch (GlassTabBar) — not a page change
+        return true;
+      }
+      return false;
+    }
+    if (rec.type === 'childList') {
+      var list = rec.addedNodes, all = true;
+      for (var i = 0; i < list.length; i++) { var n = list[i]; if (!(n.nodeType === 1 && n.hasAttribute && n.hasAttribute('data-lg-canvas'))) { all = false; break; } }
+      if (all) {
+        list = rec.removedNodes;
+        for (var j = 0; j < list.length; j++) { var m = list[j]; if (!(m.nodeType === 1 && m.hasAttribute && m.hasAttribute('data-lg-canvas'))) { all = false; break; } }
+      }
+      if (all) return true;
+    }
+    return false;
+  }
   function watchDom() {
     if (obs || typeof MutationObserver === 'undefined') return;
     obs = new MutationObserver(function (records) {
       var changed = false;
-      for (var i = 0; i < records.length; i++) { if (!ownGlassNode(records[i].target)) { changed = true; break; } }
+      for (var i = 0; i < records.length; i++) { if (!ownGlassRecord(records[i])) { changed = true; break; } }
       if (changed) scheduleChange();
       /* throttle (not debounce): a busy board keeps mutating, and the scan still runs within ~80ms */
       if (scanTimer) return;
@@ -1102,7 +1249,7 @@
       var popts = {
         origin: { left: at.left - x, top: at.top - y },
         region: pbox,
-        skip: function (el) { return el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas') || cutBlur(el, pbox); },
+        skip: function (el) { return el === host || el.hasAttribute('data-glass-skip') || (el.hasAttribute('data-lg-canvas') && host.contains(el)) || cutBlur(el, pbox); },
         onStale: function () { page.stale = true; again(); }
       };
       LG.drawDom(pc, doc.body, popts);
@@ -1233,7 +1380,28 @@
               back.translate(-w / 2, -tall / 2);
               back.drawImage(page.canvas, -bar.x - TAB_PAD.x - TAB_ROOM, -bar.y - TAB_PAD.bottom - TAB_ROOM, w + 2 * (TAB_PAD.x + TAB_ROOM), tall + 2 * (TAB_PAD.bottom + TAB_ROOM));
               var glass = host.querySelector(':scope > canvas.lg-canvas');
-              if (glass && glass !== canvas && glass.width > 1) back.drawImage(LG.settled(glass), parseFloat(glass.style.left), parseFloat(glass.style.top), parseFloat(glass.style.width), parseFloat(glass.style.height));
+              if (glass && glass !== canvas && glass.width > 1) {
+                var gg = LG.settled(glass);
+                var gx = parseFloat(glass.style.left) || 0, gy = parseFloat(glass.style.top) || 0;
+                var gw = parseFloat(glass.style.width) || 0, gh = parseFloat(glass.style.height) || 0;
+                back.drawImage(gg, gx, gy, gw, gh);
+                /* v17: when the lens lifts it grows taller than the bar, and its rim bends whatever is just
+                   outside that edge. Upstream that is the raw page (a black strip over a dark photo). Continue
+                   the bar's own glass past its top and bottom edges inside the lens's pad instead, so the rim
+                   bends the bar's material — a clean edge on every screen. */
+                var ratio = gw > 1 && glass.width > 1 ? glass.width / gw : 2;
+                if (gw > 1 && gh > 1 && glass.height > 2) {
+                  var srcX = Math.max(0, Math.round(-gx * ratio));
+                  var srcW = Math.min(Math.max(1, Math.round(w * ratio)), glass.width - srcX);
+                  var rowH = Math.max(1, Math.min(4, Math.round(1.5 * ratio)));
+                  if (srcW > 0) {
+                    var syT = Math.min(glass.height - rowH, Math.max(0, Math.round((2 - gy) * ratio)));
+                    back.drawImage(gg, srcX, syT, srcW, rowH, 0, -TAB_PAD.top, w, TAB_PAD.top);
+                    var syB = Math.min(glass.height - rowH, Math.max(0, Math.round((tall - 3.5 - gy) * ratio)));
+                    back.drawImage(gg, srcX, syB, srcW, rowH, 0, tall, w, TAB_PAD.bottom);
+                  }
+                }
+              }
               back.restore();
               if (up < 1) {
                 back.globalAlpha = 1 - up;
@@ -1264,7 +1432,7 @@
               var a = restAt();
               var rbox = { left: a.left - TAB_PAD.x, top: a.top - TAB_PAD.top, width: width, height: height };
               var rv = { left: rbox.left, top: rbox.top, right: rbox.left + width, bottom: rbox.top + height };
-              var rskip = function (el) { return el === canvas || el === host || el.hasAttribute('data-glass-skip') || el.hasAttribute('data-lg-canvas') || cutBlur(el, rv); };
+              var rskip = function (el) { return el === canvas || el === host || host.contains(el) || el.hasAttribute('data-glass-skip') || cutBlur(el, rv); };
               LG.drawAround(around, doc.body, rbox, reach, { skip: rskip, onStale: again });
               paintFixedRootsAround(around, rbox, reach, rskip, again);
             }
@@ -1500,6 +1668,9 @@
     refresh: refresh,
     nudge: function (key, ms) { nudge(key, ms); },
     isActive: function () { return mounted; },
+    /** v17: force/disable the iOS scroll-time native-glass mode (null = auto by platform). */
+    setNativeScroll: function (v) { nativeScrollOverride = v === null || v === undefined ? null : !!v; },
+    scrollMode: function () { return { active: lgScroll, auto: wantsNativeScroll(), override: nativeScrollOverride }; },
     busy: function () { return !!trackRaf; },
     pending: function () { return instances.filter(function (i) { return i.view.visible && !i.state.ready && i.host.offsetWidth >= 2; }).length; },
     tabBar: function () { return tabBarSync; },
@@ -1508,6 +1679,8 @@
         mode: mounted ? 'webgl2' : (canRun() ? 'fallback' : 'reduced'),
         webgl2: !!LG.getGlassEngine(),
         scrolls: scrolls,
+        lgScroll: lgScroll,
+        nativeScroll: wantsNativeScroll(),
         lost: lostCount,
         resurrects: resurrects,
         count: instances.length,
