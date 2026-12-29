@@ -1,9 +1,31 @@
-/* liquid-glass-mount.js — v17 (후쿠오카·유후인 PWA)
+/* liquid-glass-mount.js — v18 (후쿠오카·유후인 PWA)
    The verbatim WebGL2 Liquid Glass engine (vendor/liquid-glass → liquid-glass-engine.js,
    MIT, bilalgursen/liquid-glass @ 2107a389cc0afecacc98e94c3ebb935123eea4d9) draws every
    glass surface on the page. This file is the vanilla-DOM adapter: it gives the engine host
    elements, a GlassLens per host (measured like upstream glass-layer.tsx), and a page
    snapshot (dom-snapshot.ts drawDom) for what lies behind the glass.
+
+   v18 (Clear Liquid Glass — iOS 26 Clear: crystal-clear center, optical rim, adaptive tone):
+     • Every host — .tabs bar, #tabMoreMenu popover, lightbox controls, login cards and the
+       .lg-btn / .lg-btn-clear buttons — is the engine's own `liquid` (Clear) optical glass:
+       no frosted face, no tone curve, no frost blur. refraction.blurCenter 0 and blur 0 keep
+       what lies behind the centre sharp; refract + bevel bend it cleanly along the rim; the
+       tint cover (refraction.frost) is only what the host's CSS --glass-cover says (0.14 on a
+       light page, a low smoky cover on a dark cover) instead of the old 0.6/0.9 veils, so no
+       milky cyan / lavender cloud ever covers the content.
+     • Adaptive tone: after each page snapshot the adapter samples the mean luma behind the
+       host (6×3 px) and sets host.dataset.glassTone = 'dark' | 'light'. CSS then swaps the
+       host's --glass-tint / --glass-cover / rim hairline and text colours (dark navy clear
+       glass with light ink over the DAY cover, white clear glass with #03045e ink over the
+       cards) — like the iOS Clear material that answers what is behind it.
+     • Crisp specular rim: GlassLens.border / outline come from CSS --glass-border* /
+       --glass-outline* (1px hairline on the edge of the liquid glass).
+     • The lifted GlassTabBar lens is clear glass too (face undefined + refraction.tab): it
+       bends the bar's own clear glass and its labels, no frosted capsule.
+     • The tab bar's resting pill is a subtle translucent chip (rgba(255,255,255,.24)), not an
+       opaque white block.
+     • html.lg-scroll (iOS scroll-time CSS fallback) is Clear as well: blur(2px) saturate(1.5),
+       color-mix(--glass-tint × --glass-cover), 1px specular rim — never the old 24px wall.
 
    v17 (iPhone Home Screen PWA — the lifted lens, scroll-time accuracy, Liquid Glass buttons):
      • Lifted lens rim: when the GlassTabBar lens lifts it grows taller than the 62 px bar and its
@@ -131,17 +153,27 @@
   // ── which hosts get the WebGL2 engine glass ─────────────────────────────────────────────
   // (v15: the tab bar `.tabs` and its lifted lens are mounted by attachTabBar below — the
   //  GlassTabBar port — not through this list.)
+  // v18: every host is `liquid` (Clear) optical glass. No face: refraction + rim light only.
+  //   refract / bevel : design units (unit = h / 120) — the pull at the rim
+  //   blurCenter / blurEdge : mip LOD offsets (0 = sharp); blur below is a CSS-px sigma (0 = sharp)
+  //   adaptive / toneCut : sample the snapshot luma and set data-glass-tone ('light' | 'dark')
+  //   CSS --glass-tint / --glass-cover / --glass-border* / --glass-outline* drive tint + rim
   var SPECS = [
-    // 더보기 popover — hybrid frosted face
-    { key: 'more', sel: '#tabMoreMenu', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, pointerLight: false, swell: false },
-    // Lightbox controls (trip + family) — liquid clear glass over the media
-    { key: 'clear', sel: '.lb-nav.lg-clear, .lb-btn.lg-clear, .lb-count.lg-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true },
-    // Login / onboarding cards — frosted face over the ocean-blue gate (#ade8f4)
-    { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'frosted', floating: false, forceTint: '#ffffff', amount: 0.5, squircle: true, pointerLight: true, swell: false },
-    // v17: Liquid Glass buttons (tinted frosted glass — colour from the host's --glass-tint / --glass-dye)
-    { key: 'btn', sel: '.lg-btn:not(.lg-static)', surface: 'frosted', floating: true, amount: 0.5, pointerLight: true, swell: true, button: 'auto', lazy: true },
-    // v17: clear liquid-glass buttons over photos (hero / DAY cover) — bends the image behind it
-    { key: 'btnclear', sel: '.lg-btn-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true, lazy: true }
+    // v18: 더보기 popover — Clear liquid glass; adapts tint & ink to the DAY cover or the cards behind it
+    { key: 'more', sel: '#tabMoreMenu', surface: 'liquid', floating: true, adaptive: true, toneCut: 0.42, pointerLight: false, swell: false,
+      refract: 18, magnify: 0, dispersion: 0.08, blurCenter: 0, blurEdge: 2.2, bevelMul: 0.8, bandMul: 0.42 },
+    // v18: Lightbox controls (trip + family) — Clear glass over the media (white ink; tint deepens on bright photos)
+    { key: 'clear', sel: '.lb-nav.lg-clear, .lb-btn.lg-clear, .lb-count.lg-clear', surface: 'liquid', button: 'auto', pointerLight: true, swell: true,
+      adaptive: true, toneCut: 0.42, refract: 30, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.2 },
+    // v18: Login / onboarding cards — Clear glass over the ocean-blue gate (#ade8f4): white tint, bent rim
+    { key: 'auth', sel: '#auth-gate .login-card, #auth-gate .ob-card', surface: 'liquid', floating: false, adaptive: false, pointerLight: false, swell: false,
+      refract: 14, magnify: 0, dispersion: 0.06, blurCenter: 0, blurEdge: 1.2, bevelMul: 0.75, bandMul: 0.5 },
+    // v18: Liquid Glass buttons (.lg-btn / .lg-btn-light / .lg-btn-dark) — Clear glass, tint & ink from CSS per tone
+    { key: 'btn', sel: '.lg-btn:not(.lg-static)', surface: 'liquid', floating: true, adaptive: true, toneCut: 0.42, pointerLight: true, swell: true, button: 'auto', lazy: true,
+      refract: 40, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.3 },
+    // v18: Clear glass buttons over the DAY cover (.lg-btn-clear) — bend the cover behind
+    { key: 'btnclear', sel: '.lg-btn-clear', surface: 'liquid', adaptive: true, toneCut: 0.42, button: 'auto', pointerLight: true, swell: true, lazy: true,
+      refract: 40, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.3 }
   ];
 
   var engine = null;
@@ -194,6 +226,80 @@
   function sigOf(host) {
     var r = host.getBoundingClientRect();
     return Math.round(r.left + r.width / 2) + ',' + Math.round(r.top + r.height / 2) + '|' + host.offsetWidth + 'x' + host.offsetHeight + '|' + Math.round(window.scrollX) + ',' + Math.round(window.scrollY) + behindSig(host, r);
+  }
+  // ── v18: adaptive tone & CSS-driven clear glass look ─────────────────────────────────────
+  var lumaCan = null, lumaCtx = null;
+  /** Mean luma (0..1) of a rectangle of a snapshot canvas (device px) — 6×3 samples, cheap. */
+  function sampleLuma(pageCtx, x0, y0, x1, y1) {
+    try {
+      var cv = pageCtx.canvas, cw = cv.width, ch = cv.height;
+      x0 = Math.max(0, Math.min(cw - 1, Math.round(x0))); y0 = Math.max(0, Math.min(ch - 1, Math.round(y0)));
+      x1 = Math.max(x0 + 1, Math.min(cw, Math.round(x1))); y1 = Math.max(y0 + 1, Math.min(ch, Math.round(y1)));
+      if (x1 - x0 < 1 || y1 - y0 < 1) return null;
+      if (!lumaCan) {
+        lumaCan = doc.createElement('canvas'); lumaCan.width = 6; lumaCan.height = 3;
+        lumaCtx = lumaCan.getContext('2d', { willReadFrequently: true });
+      }
+      if (!lumaCtx) return null;
+      lumaCtx.clearRect(0, 0, 6, 3);
+      lumaCtx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, 6, 3);
+      var d = lumaCtx.getImageData(0, 0, 6, 3).data;
+      // (alpha-weighted: a snapshot clipped by the viewport edge has empty pixels — they say nothing)
+      var s = 0, a = 0;
+      for (var i = 0, p = 0; p < 18; p++, i += 4) {
+        var al = d[i + 3];
+        if (al < 8) continue;
+        s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * al;
+        a += al;
+      }
+      if (a < 18 * 255 * 0.5) return null;
+      return s / a / 255;
+    } catch (e) { return null; }
+  }
+  /** Read the host's CSS look: --glass-tint (tint colour), --glass-cover (tint cover 0..1), the rim
+      hairline (--glass-border* / --glass-outline*). CSS swaps them per [data-glass-tone] (v18). */
+  function readLook(host, state, spec) {
+    var st = getComputedStyle(host);
+    var custom = (st.getPropertyValue('--glass-tint') || '').trim();
+    var t = custom ? engine.resolveColor(custom) : null;
+    var lum = state.surfaceLum === undefined ? 0.5 : state.surfaceLum;
+    var tc = t ? [t[0], t[1], t[2]] : (lum > 0.5 ? [1, 1, 1] : [0, 0, 0]);
+    state.tc = tc;
+    state.darkGlass = !((0.2126 * tc[0] + 0.7152 * tc[1] + 0.0722 * tc[2]) > 0.5);
+    var cov = parseFloat(st.getPropertyValue('--glass-cover'));
+    if (!isFinite(cov)) cov = spec.cover === undefined ? 0.14 : spec.cover;
+    state.own = clamp(cov);
+    /* v18: centre blur in mip levels (0 = sharp). CSS --glass-blur lets the tone decide:
+       the popover keeps the backdrop sharp on light cards and softens it over the dark cover so
+       its white labels read. */
+    var bl = parseFloat(st.getPropertyValue('--glass-blur'));
+    state.blurCenter = isFinite(bl) ? Math.max(0, bl) : (spec.blurCenter === undefined ? 0 : spec.blurCenter);
+    var bc = (st.getPropertyValue('--glass-border') || '').trim();
+    if (bc) {
+      var bcr = engine.resolveColor(bc);
+      var ba = parseFloat(st.getPropertyValue('--glass-border-alpha'));
+      var bw = parseFloat(st.getPropertyValue('--glass-border-width'));
+      state.border = { color: [bcr[0], bcr[1], bcr[2]], alpha: isFinite(ba) ? clamp(ba) : 0.6, width: isFinite(bw) && bw > 0 ? bw : 1 };
+    } else state.border = null;
+    var oc = (st.getPropertyValue('--glass-outline') || '').trim();
+    var oa = parseFloat(st.getPropertyValue('--glass-outline-alpha'));
+    if (oc && isFinite(oa) && oa > 0) {
+      var ocr = engine.resolveColor(oc);
+      var ow = parseFloat(st.getPropertyValue('--glass-outline-width'));
+      state.outline = { color: [ocr[0], ocr[1], ocr[2]], alpha: clamp(oa), width: isFinite(ow) && ow > 0 ? ow : 1 };
+    } else state.outline = null;
+  }
+  /** Adopt the tone sampled behind the host ('dark' | 'light'): swaps the CSS look, asks for a redraw. */
+  function applyTone(host, spec, state, view, tone) {
+    if (state.tone === tone && host.getAttribute('data-glass-tone') === tone) return false;
+    state.tone = tone;
+    if (host.getAttribute('data-glass-tone') !== tone) host.setAttribute('data-glass-tone', tone);
+    readLook(host, state, spec);
+    view.dirty = true;
+    view.repaint = true;
+    if (host === (tb && tb.host) && tb.onTone) { try { tb.onTone(); } catch (e) {} }
+    if (engine) engine.wake();
+    return true;
   }
   /** Chromium's canvas drops its rounded clip when that box is cut by the canvas edge (the snapshot
       comes out wiped), so a box with a backdrop-filter that the snapshot's edge would cut is left
@@ -271,16 +377,28 @@
     var firstDrawn = true;
 
     var state = {
-      w: 0, h: 0, corner: null, corners: null, surface: [1, 1, 1], tc: [1, 1, 1], darkGlass: false,
-      padX: 0, padTop: 0, padBottom: 0, unit: 1, face: null, own: 0.6,
+      w: 0, h: 0, corner: null, corners: null, surface: [1, 1, 1], surfaceLum: 0.5, tc: [1, 1, 1], darkGlass: false,
+      tone: null, border: null, outline: null,
+      padX: 0, padTop: 0, padBottom: 0, unit: 1, face: null, own: 0.14,
       pull: { sx: 1, sy: 1 }, stretchRoom: 0, undo: '',
       page: { canvas: doc.createElement('canvas'), ctx: null, key: '', sig: '', fill: '', notes: [], stale: true, valid: false },
       ready: false, frames: 0, snaps: 0
     };
     var skipRootOf = function () { return spec.skipAncestor ? host.closest(spec.skipAncestor) : null; };
     /* v17: only this host's own glass layers are left out of its picture — another host's canvas (a
-       Liquid Glass button behind the bar, say) is part of the page it should refract. */
-    var skipFn = function (el) { return el === host || el === skipRootOf() || el.hasAttribute('data-glass-skip') || (el.hasAttribute('data-lg-canvas') && host.contains(el)); };
+       Liquid Glass button behind the bar, say) is part of the page it should refract.
+       v18: a host that is NOT in the floating .tabs-wrap skips canvases that are (the bar and its
+       popover paint above page content — a checklist button under the bar must not refract the bar,
+       and its tone sample must see the card behind it, not the bar's glass). */
+    var inTabsWrap = !!(host.closest && host.closest('.tabs-wrap'));
+    var skipFn = function (el) {
+      if (el === host || el === skipRootOf() || el.hasAttribute('data-glass-skip')) return true;
+      if (el.hasAttribute && el.hasAttribute('data-lg-canvas')) {
+        if (host.contains(el)) return true;
+        if (!inTabsWrap && el.closest && el.closest('.tabs-wrap')) return true;
+      }
+      return false;
+    };
     var onStale = function () { state.page.stale = true; view.dirty = true; if (engine) engine.wake(); };
     /* The app rewrites some hosts' text with `textContent = …` (e.g. #lbCount "2 / 3"), which removes
        every child including our canvas. Put it back as the host's first child. */
@@ -305,25 +423,20 @@
       state.corners = state.corner !== null && four.some(function (r) { return Math.abs(r - px) > 0.01; }) ? four : null;
       var s = engine.resolveColor(LG.surfaceColorOf(host.parentElement));
       state.surface = [s[0], s[1], s[2]];
-      // clear-glass branch of upstream GlassLayer (every host here is material="clear")
-      var custom = (st.getPropertyValue('--glass-tint') || '').trim();
-      var lum = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
-      var t = custom ? engine.resolveColor(custom) : null;
-      var tc = t ? [t[0], t[1], t[2]] : (lum > 0.5 ? [1, 1, 1] : [0, 0, 0]);
-      state.tc = tc;
-      state.darkGlass = !((0.2126 * tc[0] + 0.7152 * tc[1] + 0.0722 * tc[2]) > 0.5);
-      state.own = clamp(0.6);
+      state.surfaceLum = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      // v18: every host is Clear (liquid) optical glass — no frosted face at all. Its tint colour,
+      // tint cover (refraction.frost) and rim hairline come from CSS (--glass-tint / --glass-cover /
+      // --glass-border* / --glass-outline*), swapped per [data-glass-tone] by the adaptive sampler.
       state.face = spec.surface === 'liquid' ? null : faceOf(spec.surface, w, h, state.darkGlass, !!spec.floating, spec.amount === undefined ? 0.5 : spec.amount);
       if (state.face && spec.squircle) state.face.squircle = true;
-      /* GlassFace.tint (upstream API): a white veil over the frosted face so the forced-light bar and
-         popover keep black ink at 7:1+ even over a dark photo in dark mode. v17: a coloured glass
-         button dyes its face with its own --glass-dye ("tinted glass", GlassButton material="tinted"). */
+      /* GlassFace.tint (upstream API) — only for a non-liquid face (no host in v18 uses one). */
       var dyeCss = (st.getPropertyValue('--glass-dye') || '').trim();
       if (state.face && dyeCss) {
         var dy = engine.resolveColor(dyeCss);
         var da = parseFloat(st.getPropertyValue('--glass-dye-alpha'));
         state.face.tint = { color: [dy[0], dy[1], dy[2]], alpha: isFinite(da) ? clamp(da) : 0.86 };
       } else if (state.face && spec.veil) state.face.tint = { color: [1, 1, 1], alpha: spec.veil };
+      readLook(host, state, spec);
       // room around the glass in its canvas (GlassLayer: no droplets, no pull/stretch)
       var faceRoom = state.face ? Math.ceil(2.5 * Math.max(FROSTED.frost, state.face.frost == null ? 0 : state.face.frost, state.face.shadow.sigma)) + 2 : 0;
       // v15: room for the stretch GlassTabBar's bar makes when pulled past an end (glass-layer.tsx `most`).
@@ -366,6 +479,15 @@
         LG.drawDom(pc, doc.body, snopts);
         paintFixedRoots(pc, snopts);
         same = LG.isSame();
+        /* v18: adaptive tone — what is the mean luma of the snapshot right behind the host? */
+        if (spec.adaptive) {
+          var ix = w * D * 0.12, iy = h * D * 0.16;
+          var lum = sampleLuma(page.ctx, padX * D + ix, padTop * D + iy, (padX + w) * D - ix, (padTop + h) * D - iy);
+          if (lum !== null) {
+            var tone = lum < (spec.toneCut === undefined ? 0.42 : spec.toneCut) ? 'dark' : 'light';
+            applyTone(host, spec, state, view, tone);
+          }
+        }
       }
       back.save();
       back.translate(padX, padTop);
@@ -391,7 +513,8 @@
         if (w < 2 || h < 2) return null;
         var unit = state.unit, sh = h, face = state.face;
         var radius = state.corner === null ? 999 : state.corner;
-        var bevel = state.corner === null ? LG.DESIGN_HEIGHT * 0.42 : Math.min(LG.DESIGN_HEIGHT * 0.42, (radius / unit) * 1.2);
+        var bevel0 = state.corner === null ? LG.DESIGN_HEIGHT * 0.42 : Math.min(LG.DESIGN_HEIGHT * 0.42, (radius / unit) * 1.2);
+        var bevel = bevel0 * (spec.bevelMul === undefined ? 1 : spec.bevelMul);
         var rect = host.getBoundingClientRect();
         if (face && face.kitLight !== undefined) face.kitLight = state.own;
         var padX = state.padX, padTop = state.padTop, padBottom = state.padBottom;
@@ -419,15 +542,20 @@
           corners: state.corners || undefined,
           bodyX: 0,
           bevel: bevel,
-          band: state.corner === null ? undefined : bevel * 0.35,
+          band: state.corner === null ? undefined : bevel * (spec.bandMul === undefined ? 0.35 : spec.bandMul),
           face: face || undefined,
           shadow: 0.12 * lerp(0.55, 1, 0),
           shadowSoftness: 34 * lerp(0.6, 1, 0),
           shadowOffset: 22 * lerp(0.5, 1, 0),
-          strength: 1,
+          strength: spec.strength === undefined ? 1 : spec.strength,
           color: state.tc,
           surface: state.surface,
           edgeClear: 0.2,
+          border: state.border ? state.border.color : undefined,
+          borderAlpha: state.border ? state.border.alpha : undefined,
+          borderWidth: state.border ? state.border.width : undefined,
+          outline: state.outline || undefined,
+          tune: spec.tune,
           cursorLight: true,
           pointerLight: spec.pointerLight !== false,
           reflection: {
@@ -441,14 +569,16 @@
               paintFixedRootsAround(around, box, reach, rskip, onStale);
             }
           },
+          /* v18: Clear (liquid) optical glass — sharp centre (blurCenter 0, blur 0), bent rim
+             (refract / bevel), tint cover from CSS --glass-cover (state.own), no face at all. */
           refraction: {
             front: false,
             paint: paintBackdrop,
-            refract: 44,
-            magnify: 0,
-            dispersion: 0.12,
-            blurCenter: 0.35,
-            blurEdge: 2.2,
+            refract: spec.refract === undefined ? 44 : spec.refract,
+            magnify: spec.magnify === undefined ? 0 : spec.magnify,
+            dispersion: spec.dispersion === undefined ? 0.10 : spec.dispersion,
+            blurCenter: state.blurCenter === undefined ? (spec.blurCenter === undefined ? 0 : spec.blurCenter) : state.blurCenter,
+            blurEdge: spec.blurEdge === undefined ? 1.3 : spec.blurEdge,
             frost: face ? 0 : state.own,
             blur: face ? (face.frost == null ? FROSTED.frost : face.frost) : 0
           },
@@ -668,8 +798,8 @@
         lgScroll = false;
         doc.documentElement.classList.remove('lg-scroll');
         if (mounted && engine) engine.wake();
-      }, 70);
-    }, 140);
+      }, 60);
+    }, 110);
   }
   var scrollTops = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   function onScroll(e) {
@@ -719,7 +849,7 @@
     if (ownGlassNode(rec.target)) return true;
     if (rec.type === 'attributes') {
       var an = rec.attributeName;
-      if (an === 'data-glass-ready' || an === 'data-lg-host') return true;
+      if (an === 'data-glass-ready' || an === 'data-lg-host' || an === 'data-glass-tone') return true;
       if (an === 'style' && rec.target && rec.target.hasAttribute && rec.target.hasAttribute('data-lg-host')) {
         // the engine writes a host's style only for a pull/stretch (GlassTabBar) — not a page change
         return true;
@@ -815,9 +945,12 @@
   var TAB_ROOM = 40;                              // the page is pictured this far round the lens's canvas (px)
   var TAB_PAD = { x: 32, top: 20, bottom: 44 };   // the lens's canvas past the bar: sides, above, below
   var TAB_COVERS = 0.25;                          // from here on the lens covers what is under it
-  var TAB_FLASH = 0.25;                           // this much of a button's light under a press on the bar
+  var TAB_FLASH = 0.05;                          // v18: clear glass darkens easily — a whisper of button light on a press (0.25 blew the navy bar electric blue)
   var TAB_SHADE = (80 * 1.35) / 120;              // the lens shaded as GlassLens is when open
-  var TAB_BAR_SPEC = { key: 'bar', sel: '.tabs', surface: 'hybrid', floating: true, forceTint: '#ffffff', veil: 0.32, amount: 0.5, flash: TAB_FLASH, pointerLight: false, swell: false, stretch: TAB_STRETCH };
+  // v18: the bar itself is Clear (liquid) optical glass too — no frosted face. Its tint cover, rim
+  // hairline and label colours come from CSS per [data-glass-tone] (adaptive sampler in mountHost).
+  var TAB_BAR_SPEC = { key: 'bar', sel: '.tabs', surface: 'liquid', floating: true, adaptive: true, toneCut: 0.42, flash: TAB_FLASH, pointerLight: false, swell: false, stretch: TAB_STRETCH,
+    refract: 42, magnify: 0, dispersion: 0.10, blurCenter: 0, blurEdge: 1.3 };
 
   /** The bar's swell and pull, by its size: longer bars swell less, taller ones are heavier. (glass-tab-bar-motion.ts) */
   function tabWeigh(w, h) {
@@ -1356,11 +1489,14 @@
           hx: lens.w / 2, hy: h / 2,
           radius: 999,
           bodyX: 0,
-          face: faceOf('frosted', lens.w, h, false),
+          face: undefined,
           bevel: 62 * TAB_SHADE,
           shadow: 0.12,
           shadowSoftness: 34 * TAB_SHADE,
           shadowOffset: 22 * TAB_SHADE,
+          border: barInst.state.border ? barInst.state.border.color : undefined,
+          borderAlpha: barInst.state.border ? barInst.state.border.alpha : undefined,
+          borderWidth: barInst.state.border ? barInst.state.border.width : undefined,
           cursorLight: true,
           pointerLight: true,
           strength: Math.max(up, 1e-4),
@@ -1420,7 +1556,9 @@
             refract: 0,
             magnify: 0,
             dispersion: 0,
-            tab: { lift: Math.max(up, 1e-4), size: f.size, zoom: 1 + TAB_BAR.magnify * f.size, dark: false },
+            // v18: clear lens — `face: undefined` + refraction.tab: it bends the page, the bar's own
+            // clear glass and the labels around its capsule; no frosted tabFace.
+            tab: { lift: Math.max(up, 1e-4), size: f.size, zoom: 1 + TAB_BAR.magnify * f.size, dark: barInst.state.tone === 'dark' },
             blurCenter: 0,
             blurEdge: 0,
             frost: 0
@@ -1457,6 +1595,9 @@
       pillHeight: pillHeight,
       /** The page behind the bar changed (layout, transition, new content): the lens takes its picture again. */
       invalidate: function () { page.stale = true; again(); },
+      /** v18: the bar's tone flipped (dark cover ↔ light card): the lens labels (drawn in the accent
+          colour) and the page picture must be taken again. */
+      onTone: function () { labels.stale = true; page.stale = true; again(); },
       /** While a transition runs: what is behind the bar changed → take the lens's picture again. */
       checkBehind: function () { var s = sigOf(host); if (s !== pageSig && now) { pageSig = s; page.stale = true; again(); } }
     };
@@ -1652,6 +1793,7 @@
         baseW: slot ? slot.w : null
       },
       bar: f ? { x: +f.bar.x.toFixed(2), y: +f.bar.y.toFixed(2), sx: +f.bar.sx.toFixed(4), sy: +f.bar.sy.toFixed(4) } : null,
+      tone: (doc.querySelector('.tabs') || {}).getAttribute ? doc.querySelector('.tabs').getAttribute('data-glass-tone') : null,
       hostTranslate: tb.host.style.translate || '', hostScale: tb.host.style.scale || '',
       pill: { left: tb.pill.style.left || '', width: tb.pill.style.width || '', height: tb.pill.style.height || '', opacity: tb.pill.style.opacity || '' }
     };
@@ -1690,7 +1832,8 @@
             key: i.spec.key, host: i.host.tagName + (i.host.id ? '#' + i.host.id : '') + (i.host.className && typeof i.host.className === 'string' ? '.' + i.host.className.split(' ')[0] : ''),
             ready: i.state.ready, visible: i.view.visible, frames: i.state.frames, snaps: i.state.snaps,
             w: i.state.w, h: i.state.h, canvasW: i.view.canvas.width, canvasH: i.view.canvas.height,
-            darkGlass: i.state.darkGlass, tint: getComputedStyle(i.host).getPropertyValue('--glass-tint').trim(),
+            darkGlass: i.state.darkGlass, tone: i.state.tone, tint: getComputedStyle(i.host).getPropertyValue('--glass-tint').trim(),
+            cover: +i.state.own.toFixed(3),
             face: i.state.face ? { lift: +i.state.face.lift.toFixed(3), gain: +i.state.face.gain.toFixed(3), curve: +i.state.face.curve.toFixed(3), sat: +i.state.face.saturation.toFixed(3), bezel: i.state.face.bezel, dark: i.state.face.dark, kitLight: i.state.face.kitLight, frost: i.state.face.frost, sigma: i.state.face.shadow.sigma } : null,
             surface: i.state.surface.map(function (v) { return +v.toFixed(3); }), tc: i.state.tc
           };
