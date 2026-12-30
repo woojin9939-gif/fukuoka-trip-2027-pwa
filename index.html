@@ -159,8 +159,9 @@ img,svg{display:block}
   font-size:15px; font-weight:700; letter-spacing:.01em; white-space:nowrap;
   -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2)}
 
-/* ── 🤍 v20 하단 탭: 떠 있는 GlassTabBar (밝은 흰 유리 한 겹 — CSS 전용) ──
-   · 화면 아래에 고정된 밝은 흰 프로스트 캡슐 바(rgba(255,255,255,.90) + blur(12px) saturate(1.15)).
+/* ── 🤍 v21 하단 탭: 떠 있는 GlassTabBar (더 투명한 흰 유리 한 겹 — CSS 전용) ──
+   · 화면 아래에 고정된 흰 프로스트 캡슐 바 — v20 의 rgba(255,255,255,.90) 에서 알파만 .55 로 낮춘다
+     (blur(12px) saturate(1.15) · 흰 림 · 헤어라인 · 그림자는 v20 그대로). 뒤의 글자·카드가 은은하게 비친다.
      WebGL2 캔버스는 더 이상 쓰지 않는다 — resting 도 스크롤 중도 이 CSS 유리 한 겹뿐이라
      색·투명도·선명도가 바뀌지 않는다.
    · 누르면 선택 알약(.tab-glass-pill)이 떠올라 커지고(GlassTabBar 모션 그대로 — press lift ·
@@ -178,17 +179,19 @@ html[data-screen="hero"] .tabs .tab, html[data-screen="hero"] .tabs-more{pointer
 .tabs{--tab-bar-accent:#023e8a; position:relative; display:flex; align-items:stretch; gap:0; overflow:visible;
   width:360px; max-width:100%; height:62px; padding:4px 8px; margin:0 auto;
   border-radius:999px; border:0; pointer-events:auto; isolation:isolate; touch-action:pan-y;
-  /* 🤍 v20: 밝은 흰 프로스트 한 겹 — rgba(255,255,255,.90) · blur(12px) saturate(1.15) ·
-     1px 흰 림(inset .95) + rgba(2,62,138,.12) 아웃라인 헤어라인 + 부드러운 그림자.
-     흰 카드 위에서도 헤어라인과 그림자가 윤곽을 잡아 주고, 어떤 배경 위에서도 같은 밝기를 유지한다. */
-  background:rgba(255,255,255,.90);
+  /* 🤍 v21: 흰 프로스트 한 겹 — 알파만 v20 .90 → .55 로 낮춘다(탭 바만). blur(12px) saturate(1.15) ·
+     1px 흰 림(inset .95) + rgba(2,62,138,.12) 아웃라인 헤어라인 + 부드러운 그림자는 v20 그대로라
+     흰 카드 위에서도, 짙은 DAY 표지 위에서도 캡슐 윤곽이 또렷하다. */
+  background:rgba(255,255,255,.55);
   -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16);
+  transition:transform .44s cubic-bezier(.32,1.18,.45,1), box-shadow .3s ease-out, background-color .2s ease-out;
   color:#03045e; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent}
-/* 선택 알약 — 0.90 흰 바 위에서 또렷이 도드라지는 바다빛(rgba(173,232,244,.58)) 알약 + #0077b6 인세트 링.
-   활성 아이콘·단어는 #023e8a (알약 위 대비 ≈ 9.2:1, 바 위 비활성 #03045e ≈ 12:1). */
+/* 선택 알약 — v21: 바가 .55 로 투명해진 만큼 알약은 조금 더 진하게(rgba(173,232,244,.78)).
+   흰 카드 위에서도 짙은 DAY 표지 위에서도 바다빛 알약이 또렷하고 활성 아이콘·단어 #023e8a · 비활성 #03045e
+   모두 대비 ≥ 4.5:1 을 지킨다. #0077b6 인세트 링·인세트 하이라이트는 v20 그대로. */
 .tab-glass-pill{position:absolute; left:0; top:4px; bottom:auto; width:0; height:54px; z-index:-1; border-radius:999px; pointer-events:none;
-  background:rgba(173,232,244,.58); color:var(--tab-bar-accent);
+  background:rgba(173,232,244,.78); color:var(--tab-bar-accent);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(0,119,182,.34), 0 2px 8px rgba(3,4,94,.14);
   opacity:0; transition:left .34s cubic-bezier(.32,1.18,.45,1), width .34s cubic-bezier(.32,1.18,.45,1), opacity .2s ease}
 .tab-glass-pill.ready{opacity:1}
@@ -771,10 +774,11 @@ main{margin:0}
      흰 틴트를 거의 두지 않고 blur(18px) saturate(185%) 로 사진을 그대로 비춘다.
    · 콘텐츠 카드에는 유리를 겹겹이 얹지 않는다(Apple: "Avoid overusing Liquid Glass effects").
    · .interactive(): 누르면 scale(1.04) 로 부풀고 스페큘러 빛이 포인터(--lg-x/--lg-y)에서 퍼진다. */
-/* 🤍 v20: 모든 유리 표면은 같은 밝은 흰 프로스트 한 겹(CSS 전용 — WebGL 캔버스 없음).
-   .lg(로그인/온보딩 카드) · .tabs-more(더보기 팝오버) · .lg-clear(라이트박스 조작) 공통 숫자:
-   rgba(255,255,255,.90) · blur(12px) saturate(1.15) · 1px 흰 림(.95) · rgba(2,62,138,.12) 헤어라인. */
-.lg, .tabs, .tabs-more{position:relative; isolation:isolate;
+/* 🤍 v20/v21: 모든 유리 표면은 같은 흰 프로스트 한 겹(CSS 전용 — WebGL 캔버스 없음).
+   .lg(로그인/온보딩 카드) · .tabs-more(더보기 팝오버) · .lg-clear(라이트박스 조작) 는 v20 그대로
+   rgba(255,255,255,.90) · blur(12px) saturate(1.15) · 1px 흰 림(.95) · rgba(2,62,138,.12) 헤어라인.
+   🤍 v21: 탭 바(.tabs)만 알파를 .55 로 낮춘다(아래 .tabs 규칙). */
+.lg, .tabs-more{position:relative; isolation:isolate;
   background:rgba(255,255,255,.90);
   -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16);
@@ -889,9 +893,10 @@ main{margin:0}
    · 사용자가 고른 Option 1: 거의 불투명한 밝은 흰 유리 한 가지로 고정.
      WebGL2 캔버스는 어떤 호스트에도 마운트하지 않는다(liquid-glass-mount.js 는 GlassTabBar 모션만
      유지). resting·스크롤 중·어떤 배경 위에서도 같은 CSS 유리 한 겹 → 전환 순간 점프 0.
-   · 탭 바(.tabs) · 더보기 팝오버(.tabs-more) · 라이트박스 조작(.lg-clear) · 로그인/온보딩 카드
-     (.login-card/.ob-card) · 글래스 버튼(.lg-btn-light/.lg-btn-dark/.lg-btn-clear) 전부 같은 재질:
-       background rgba(255,255,255,.90) · backdrop-filter blur(12px) saturate(1.15)
+   · 🤍 v21: 탭 바(.tabs)만 알파를 .55 로 낮춘다 — 나머지(.tabs-more · .lg-clear · .login-card/.ob-card ·
+     .lg-btn-light/.lg-btn-dark/.lg-btn-clear)는 v20 의 rgba(255,255,255,.90) 그대로.
+     blur(12px) saturate(1.15) · 1px 흰 림 · 헤어라인 · 그림자는 모든 표면 공통:
+       background rgba(255,255,255,.90) (탭 바만 .55) · backdrop-filter blur(12px) saturate(1.15)
        1px 흰 림 rgba(255,255,255,.95) + rgba(2,62,138,.12) 헤어라인 아웃라인 + 부드러운 그림자
        글자는 짙은 남색 #03045e, 활성/강조는 바다 파랑 #023e8a.
    · 예외 하나: 주 CTA(.lg-btn — 로그인 · 번역하기)만 바다 파랑 #023e8a 로 고정(v19 와 같다).
@@ -906,16 +911,16 @@ main{margin:0}
   --glass-border:#ffffff; --glass-border-alpha:.95; --glass-border-width:1;
   --glass-outline:#023e8a; --glass-outline-alpha:.12; --glass-outline-width:1}
 
-/* ── 탭 바: 밝은 흰 유리 .90 + 바다빛 활성 알약 + 남색/바다 파랑 글자 ───────────── */
-.tabs{--tab-bar-accent:#023e8a; color:#03045e;
-  background:rgba(255,255,255,.90);
+/* ── 탭 바: 🤍 v21 더 투명한 흰 유리 .55 (탭 바만) + 바다빛 활성 알약 + 남색/바다 파랑 글자 ── */
+.tabs{--tab-bar-accent:#023e8a; --glass-cover:.55; color:#03045e;
+  background:rgba(255,255,255,.55);
   -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16)}
 .tabs .tab{color:#03045e}
 .tabs .tab[aria-selected="true"], .tabs .tab-more.active{color:var(--tab-bar-accent)}
 .tabs .tab-more .more-dot{background:#023e8a; box-shadow:0 0 0 2px #ffffff}
-/* 활성 알약 — 밝은 바다빛(rgba(173,232,244,.58)) + #0077b6 인세트 링, 0.90 흰 바 위에서 또렷하다 */
-.tab-glass-pill{background:rgba(173,232,244,.58); color:var(--tab-bar-accent);
+/* 활성 알약 — v21: 밝은 바다빛(rgba(173,232,244,.78)) + #0077b6 인세트 링 — .55 바 위에서도 또렷하다 */
+.tab-glass-pill{background:rgba(173,232,244,.78); color:var(--tab-bar-accent);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(0,119,182,.34), 0 2px 8px rgba(3,4,94,.14)}
 
 /* ── 더보기 팝오버: 같은 밝은 흰 유리 ───────────────────────────────────────── */
