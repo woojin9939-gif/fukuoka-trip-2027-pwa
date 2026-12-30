@@ -72,20 +72,24 @@ html[data-tab="itinerary"] .day{scroll-snap-align:start; scroll-snap-stop:always
 /* 탭 바가 fixed 유리 알약이라 .day가 화면 꼭대기에서 시작한다 — 스냅 여백이 필요 없다. */
 body{
   margin:0; color:var(--ink);
-  /* 🌊 v14: 바탕색은 #ade8f4 한 가지 — 그 위에 #0077b6 / #023e8a 물결 그라디언트를 옅게 깔아
-     떠 있는 유리 뒤로 굴절될 색의 깊이를 준다(유리 엔진의 페이지 스냅샷에도 그대로 찍힌다). */
+  /* 🌊 v14: 바탕색은 #ade8f4 한 가지 — 그 위에 #0077b6 / #023e8a 물결 그라디언트를 옅게 깐다.
+     🤍 v20: body 의 background-attachment:fixed 는 iOS WebKit 이 스크롤 중에 잘못 다시 그리는
+     (빈 조각이 남는) 경우가 있어, 고정 레이어 body::before 로 옮긴다. html 배경(#ade8f4) 위,
+     모든 내용 아래에 한 번만 그려지고 스크롤과 함께 움직이지 않는다. */
+  background-color:transparent;
+  font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  font-size:19px; line-height:1.5; word-break:keep-all; overflow-wrap:break-word;
+  font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent;
+  overflow-x:clip;
+}
+body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
   background-color:var(--paper);
   background-image:
     radial-gradient(520px 400px at 90% -6%, rgba(0,119,182,.24), rgba(0,119,182,0) 68%),
     radial-gradient(460px 380px at -8% 20%, rgba(2,62,138,.15), rgba(2,62,138,0) 66%),
     radial-gradient(560px 380px at 56% 110%, rgba(0,119,182,.18), rgba(0,119,182,0) 70%),
     linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 34%);
-  background-repeat:no-repeat; background-attachment:fixed;
-  font-family:"Nanum Pen Script", "Nanum Pen", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
-  font-size:19px; line-height:1.5; word-break:keep-all; overflow-wrap:break-word;
-  font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent;
-  overflow-x:clip;
-}
+  background-repeat:no-repeat}
 h1,h2,h3,p,ul,ol,figure,dl,dd{margin:0}
 button{font:inherit; color:inherit}
 a{color:var(--sea-deep)}
@@ -155,13 +159,13 @@ img,svg{display:block}
   font-size:15px; font-weight:700; letter-spacing:.01em; white-space:nowrap;
   -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2)}
 
-/* ── 🫧 하단 탭: 떠 있는 GlassTabBar (v15 — bilalgursen/liquid-glass `GlassTabBar`) ──
-   · 화면 아래에 고정된 유리 캡슐 바(hybrid 유리 + 밝은 테두리). 누르면 선택이 렌즈로 떠올라
-     아이콘과 단어를 --tab-bar-accent(#0077b6)로 확대하고, 끌면 렌즈가 따라오며 빨라질수록
-     길고 얇아진다. 끝을 넘겨 끌면 바가 손가락을 따라 늘었다가 놓으면 스프링으로 돌아온다.
-   · 평소 선택 표시는 바 안의 흰 알약(.tab-glass-pill = GlassTabBar 의 data-glass-highlight).
-   · 바와 렌즈의 유리는 WebGL2 엔진(liquid-glass-mount.js 의 GlassTabBar 포트)이 그리고,
-     엔진이 없거나 reduced-transparency 이면 아래 CSS 프로스트 유리가 그대로 쓰인다.
+/* ── 🤍 v20 하단 탭: 떠 있는 GlassTabBar (밝은 흰 유리 한 겹 — CSS 전용) ──
+   · 화면 아래에 고정된 밝은 흰 프로스트 캡슐 바(rgba(255,255,255,.90) + blur(12px) saturate(1.15)).
+     WebGL2 캔버스는 더 이상 쓰지 않는다 — resting 도 스크롤 중도 이 CSS 유리 한 겹뿐이라
+     색·투명도·선명도가 바뀌지 않는다.
+   · 누르면 선택 알약(.tab-glass-pill)이 떠올라 커지고(GlassTabBar 모션 그대로 — press lift ·
+     drag 추적 · 끝을 넘기면 바가 손가락을 따라 늘었다가 스프링으로 돌아옴), 아이콘과 단어는
+     --tab-bar-accent(#023e8a)로 고정된다.
    · 보이는 버튼은 일본어 · 가족 · 일정 · 더보기 4개(아이콘 28px + 한 단어), 숨은 5개 탭은
      바 바로 위로 열리는 더보기 팝오버(.tabs-more) 안에 있다. */
 .tabs-wrap{position:fixed; left:0; right:0; bottom:max(16px, calc(env(safe-area-inset-bottom) + 10px)); z-index:40;
@@ -174,19 +178,22 @@ html[data-screen="hero"] .tabs .tab, html[data-screen="hero"] .tabs-more{pointer
 .tabs{--tab-bar-accent:#023e8a; position:relative; display:flex; align-items:stretch; gap:0; overflow:visible;
   width:360px; max-width:100%; height:62px; padding:4px 8px; margin:0 auto;
   border-radius:999px; border:0; pointer-events:auto; isolation:isolate; touch-action:pan-y;
-  /* 🫧 v19: IMG_7100 의 흰 유리 — blur 2px · saturate 1.5 · 흰 덮개 .40 (엔진과 같은 숫자) */
-  background:rgba(255,255,255,.55);
-  box-shadow:0 10px 26px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60), inset 0 0 0 1px rgba(255,255,255,.28);
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
+  /* 🤍 v20: 밝은 흰 프로스트 한 겹 — rgba(255,255,255,.90) · blur(12px) saturate(1.15) ·
+     1px 흰 림(inset .95) + rgba(2,62,138,.12) 아웃라인 헤어라인 + 부드러운 그림자.
+     흰 카드 위에서도 헤어라인과 그림자가 윤곽을 잡아 주고, 어떤 배경 위에서도 같은 밝기를 유지한다. */
+  background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16);
   color:#03045e; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent}
-/* 평소 선택 알약 — GlassTabBar 의 data-glass-highlight (깨끗한 흰 알약, 선택 단어는 --tab-bar-accent) */
+/* 선택 알약 — 0.90 흰 바 위에서 또렷이 도드라지는 바다빛(rgba(173,232,244,.58)) 알약 + #0077b6 인세트 링.
+   활성 아이콘·단어는 #023e8a (알약 위 대비 ≈ 9.2:1, 바 위 비활성 #03045e ≈ 12:1). */
 .tab-glass-pill{position:absolute; left:0; top:4px; bottom:auto; width:0; height:54px; z-index:-1; border-radius:999px; pointer-events:none;
-  background:rgba(255,255,255,.88); color:var(--tab-bar-accent);
-  box-shadow:inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(255,255,255,.60), 0 1px 6px rgba(3,4,94,.14);
+  background:rgba(173,232,244,.58); color:var(--tab-bar-accent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(0,119,182,.34), 0 2px 8px rgba(3,4,94,.14);
   opacity:0; transition:left .34s cubic-bezier(.32,1.18,.45,1), width .34s cubic-bezier(.32,1.18,.45,1), opacity .2s ease}
 .tab-glass-pill.ready{opacity:1}
-/* 엔진이 모션(스프링)을 프레임마다 직접 쓸 때는 CSS 전환이 끼어들지 않는다 */
-.tabs[data-lg-host] .tab-glass-pill{transition:none}
+/* GlassTabBar 모션(스프링)이 프레임마다 알약 위치/크기를 직접 쓸 때는 CSS 전환이 끼어들지 않는다 */
+.tabs[data-glass-motion] .tab-glass-pill{transition:none}
 .tab{position:relative; z-index:1; flex:1 1 0; min-width:0; height:54px; padding:1px 2px 0; border:0; border-radius:999px; background:transparent;
   color:#03045e; font-weight:700; font-size:12.5px; letter-spacing:.01em; line-height:14px;
   cursor:pointer; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
@@ -195,8 +202,8 @@ html[data-screen="hero"] .tabs .tab, html[data-screen="hero"] .tabs-more{pointer
 .tab .tab-ic svg{width:100%; height:100%; stroke-width:1.9}
 .tab .tab-lb{display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis}
 .tab[aria-selected="true"], .tab-more.active{color:var(--tab-bar-accent)}
-/* 렌즈가 떠 있는 동안은 확대된 라벨(렌즈 앞면)이 선택 단어를 대신 보여 준다 */
-.tabs[data-glass-moving] .tab[aria-selected="true"]{color:#03045e}
+/* 알약이 떠 있는 동안에도 활성 아이콘·단어는 #023e8a 그대로 (v20: 색이 바뀌지 않는다) */
+.tabs[data-glass-moving] .tab[aria-selected="true"]{color:var(--tab-bar-accent)}
 .tab:focus-visible{box-shadow:inset 0 0 0 2px #0077b6}
 .tabs[data-glass-pointed] .tab:focus-visible{box-shadow:none}
 .tab-more .more-dot{position:absolute; top:7px; left:calc(50% + 8px); display:none; width:6px; height:6px; border-radius:999px; background:#0077b6;
@@ -764,35 +771,25 @@ main{margin:0}
      흰 틴트를 거의 두지 않고 blur(18px) saturate(185%) 로 사진을 그대로 비춘다.
    · 콘텐츠 카드에는 유리를 겹겹이 얹지 않는다(Apple: "Avoid overusing Liquid Glass effects").
    · .interactive(): 누르면 scale(1.04) 로 부풀고 스페큘러 빛이 포인터(--lg-x/--lg-y)에서 퍼진다. */
+/* 🤍 v20: 모든 유리 표면은 같은 밝은 흰 프로스트 한 겹(CSS 전용 — WebGL 캔버스 없음).
+   .lg(로그인/온보딩 카드) · .tabs-more(더보기 팝오버) · .lg-clear(라이트박스 조작) 공통 숫자:
+   rgba(255,255,255,.90) · blur(12px) saturate(1.15) · 1px 흰 림(.95) · rgba(2,62,138,.12) 헤어라인. */
 .lg, .tabs, .tabs-more{position:relative; isolation:isolate;
-  background:
-    radial-gradient(150px 100px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.58), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.62) 55%, rgba(234,249,252,.68) 100%);
-  -webkit-backdrop-filter:blur(24px) saturate(190%) brightness(1.06); backdrop-filter:blur(24px) saturate(190%) brightness(1.06);
-  box-shadow:0 12px 30px rgba(3,4,94,.20), 0 1px 2px rgba(3,4,94,.10),
-    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(2,62,138,.42),
-    inset 0 0 0 1px rgba(255,255,255,.34), 0 0 0 1px rgba(2,62,138,.32);
+  background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16);
   transition:transform .44s cubic-bezier(.32,1.18,.45,1), box-shadow .3s ease-out, background-color .2s ease-out;
   -webkit-tap-highlight-color:transparent}
-.tabs-more{background:
-    radial-gradient(160px 110px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.62), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.74) 0%, rgba(234,249,252,.66) 100%);
+.tabs-more{background:rgba(255,255,255,.90);
   /* materialize: scale/translate(spring) + opacity + blur-in 이 함께 움직인다 */
   transition:opacity .2s ease-out, transform .36s cubic-bezier(.32,1.18,.45,1), filter .22s ease-out}
-/* 굴절 렌즈 레이어는 url() backdrop-filter 를 실제로 그려 주면서 아티팩트가 없는 Chromium 계열
-   (html.lg-lens — JS 가 데스크톱/안드로이드 Chromium 에서만 켠다)에만 건다.
-   iOS Safari·iOS Chrome 은 깨끗한 blur+saturate 유리만 쓴다. */
-html.lg-lens .lg::before, html.lg-lens .tabs::before, html.lg-lens .tabs-more::before{content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
-  -webkit-backdrop-filter:url(#lg-refract) saturate(180%); backdrop-filter:url(#lg-refract) saturate(180%);}
-/* ── clear 변형: 사진 위 미디어 오버레이 조작 전용 ── */
+/* ── 사진 위 미디어 오버레이 조작(.lg-clear)도 같은 밝은 흰 유리 + 남색 글리프 ── */
 .lg-clear{position:relative; isolation:isolate;
-  background:
-    radial-gradient(110px 80px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.30), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.08) 100%);
-  -webkit-backdrop-filter:blur(18px) saturate(185%) brightness(1.05); backdrop-filter:blur(18px) saturate(185%) brightness(1.05);
-  border:1px solid rgba(255,255,255,.44);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.68), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 18px rgba(3,4,94,.36);
-  color:#ffffff;
+  background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.18);
+  color:#03045e;
   transition:transform .44s cubic-bezier(.32,1.18,.45,1), box-shadow .25s ease-out, background-color .2s;
   -webkit-tap-highlight-color:transparent}
 /* .interactive() — 누르면 살짝 부풀고(1.04) 스페큘러 글로우가 퍼진다 */
@@ -800,10 +797,8 @@ html.lg-lens .lg::before, html.lg-lens .tabs::before, html.lg-lens .tabs-more::b
   background:radial-gradient(circle 46px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255,255,255,.55), rgba(255,255,255,0) 72%);
   transition:opacity .16s ease-out}
 .lg-clear:active{transform:scale(1.04); transition-duration:.12s;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.82), 0 0 0 5px rgba(255,255,255,.20), 0 6px 20px rgba(3,4,94,.42)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 5px rgba(255,255,255,.20), 0 10px 26px rgba(3,4,94,.22)}
 .lg-clear:active::after{opacity:1}
-html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
-  -webkit-backdrop-filter:url(#lg-refract) saturate(170%); backdrop-filter:url(#lg-refract) saturate(170%);}
 /* v13: 라이트박스 < / > · 닫기 버튼은 정원(44×44). .lg-clear 의 position:relative 가 .lb-nav 의
    position:absolute 를 덮어 flex 아이템으로 만들어 사진 옆에서 납작하게 찌그러지던 v12 버그를
    되돌린다 — aspect-ratio:1 · flex:0 0 auto · padding:0 · 글리프 가운데 정렬. */
@@ -812,11 +807,10 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
 #lightbox .lb-btn.lg-clear{flex:0 0 auto; flex-shrink:0; width:44px; height:44px; aspect-ratio:1/1; padding:0; display:grid; place-items:center; line-height:1}
 .lb-count.lg-clear{border-radius:999px; padding:2px 12px}
 @media (prefers-reduced-transparency: reduce){
-  .lg, .tabs, .tabs-more, #auth-gate .login-card, #auth-gate .ob-card{
+  .lg, .tabs, .tabs-more, #auth-gate .login-card, #auth-gate .ob-card, .lg-btn-light, .lg-btn-dark, .lg-btn-clear, .lg-clear{
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
     background:#ffffff !important;
     box-shadow:0 6px 20px rgba(3,4,94,.16), inset 0 0 0 1px rgba(2,62,138,.45) !important;}
-  .lg::before, .tabs::before, .tabs-more::before, .lg-clear::before, .tabs-wrap::before{display:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
   .tab-glass-pill{background:#ffffff !important; box-shadow:inset 0 0 0 1px rgba(2,62,138,.42) !important}
   .lg-clear{background:#ffffff !important; color:#03045e !important}
 }
@@ -826,31 +820,17 @@ html.lg-lens .lg-clear::before{content:""; position:absolute; inset:0; border-ra
   .lb-nav.lg-clear:active{transform:translateY(-50%)}
 }
 
-/* ══ 🫧 v13: 원본 WebGL2 리퀴드 글래스 엔진(bilalgursen/liquid-glass, MIT) 마운트 규칙 ══
-   liquid-glass-mount.js 가 고른 호스트([data-lg-host])에 엔진이 첫 프레임을 그리면
-   data-glass-ready 가 붙고, 그때부터 아래 규칙이 기존 v12 CSS 유리 재질을 비운 뒤 엔진이
-   그린 <canvas class="lg-canvas"> 를 보여 준다(배경·테두리·그림자·backdrop-filter·::before 굴절
-   레이어만 지운다 — 글자·레이아웃·transform 은 그대로). WebGL2 가 없거나 컨텍스트가
-   끊기거나 prefers-reduced-transparency:reduce 이면 이 속성이 붙지 않아 v12 CSS 유리가
-   그대로 남는다. */
-:where([data-lg-host]){position:relative; isolation:isolate}
-[data-lg-host]{-webkit-tap-highlight-color:transparent}
-[data-lg-host] > canvas.lg-canvas{position:absolute; left:0; top:0; z-index:-1; max-width:none; width:0; height:0; pointer-events:none; display:block}
-/* v17: html.lg-scroll 은 iOS WebKit 이 스크롤 중일 때만 붙는다(스크롤하는 동안에는 컴포지터가
-   페이지와 한 프레임도 어긋나지 않고 따라가는 CSS backdrop-filter 유리가 대신하고, 멈추면
-   data-glass-ready 규칙이 돌아와 엔진의 WebGL 유리가 다시 보인다). */
-html:not(.lg-scroll) [data-lg-host][data-glass-ready]{background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; overflow:visible !important}
-html:not(.lg-scroll) [data-lg-host][data-glass-ready]::before, html:not(.lg-scroll) [data-lg-host][data-glass-ready]::after{display:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important}
-html.lg-scroll [data-lg-host] > canvas.lg-canvas, html.lg-scroll [data-lg-host] > canvas.lg-tab-lens{opacity:0 !important}
-/* 유리 알약(.tab-glass-pill)은 엔진이 그린 렌즈를 보여 주므로 자기 배경/그림자를 비우고, 탭 바
-   바깥으로 나가는 캔버스(그림자 여백)가 잘리지 않도록 overflow 를 열어 둔다(위 규칙). */
+/* ══ 🤍 v20: WebGL2 캔버스 마운트 없음 ══════════════════════════════════════════════════
+   vendor/liquid-glass 엔진과 liquid-glass-engine.js 는 저장소에 그대로 남아 있지만(무수정,
+   SHA256SUMS 9/9), v20 부터는 어떤 호스트에도 [data-lg-host] · data-glass-ready · canvas.lg-canvas
+   · html.lg-scroll 을 붙이지 않는다 — resting 과 스크롤이 같은 CSS 한 겹을 써서 전환 점프가 0이다.
+   (예전 규칙들은 여기서 제거했다.) */
 
-/* ══ 🫧 v17: 리퀴드 글래스 버튼 (.lg-btn · .lg-btn-light · .lg-btn-clear) ══
-   glasskit 의 GlassButton 처럼 — tinted 유리(.lg-btn = 바다 파랑, .lg-btn-light = 바다 하늘)는
-   버튼색으로 물든 프로스트 유리이고, clear 유리(.lg-btn-clear)는 사진·그림 위에서 뒤를 굴절시킨다.
-   · 엔진이 그리면(data-lg-host=data-glass-ready) 위 규칙이 배경·테두리·그림자를 비우고 캔버스만 남긴다.
-   · WebGL2 가 없거나 reduced-transparency 이면 아래 CSS 유리가 그대로 보인다(
-     .lg-btn 은 바다 그라디언트, .lg-btn-clear 는 반투명 흰 유리).
+/* ══ 🤍 v20: 글래스 버튼 (.lg-btn · .lg-btn-light · .lg-btn-dark · .lg-btn-clear) ══
+   · 주 CTA(.lg-btn — 로그인 · 번역하기)만 바다 파랑 그라디언트(#0077b6→#023e8a) + 흰 글자로 고정.
+   · 나머지(.lg-btn-light · .lg-btn-dark · .lg-btn-clear)는 탭 바와 같은 밝은 흰 프로스트
+     rgba(255,255,255,.90) + blur(12px) saturate(1.15) + 1px 흰 림 + 헤어라인.
+   · WebGL 캔버스 없음 — 모든 상태에서 이 CSS 유리 한 겹만 쓴다.
    · 높이·패딩·글꼴은 각 버튼의 원래 규칙을 따르고, 여기서는 유리 재질만 입힌다. */
 .lg-btn{position:relative; isolation:isolate; border:1px solid rgba(173,232,244,.50) !important;
   background:linear-gradient(180deg, rgba(0,119,182,.94) 0%, rgba(2,62,138,.94) 100%) !important; color:#ffffff !important;
@@ -859,23 +839,23 @@ html.lg-scroll [data-lg-host] > canvas.lg-canvas, html.lg-scroll [data-lg-host] 
   -webkit-tap-highlight-color:transparent; transition:transform .16s cubic-bezier(.32,1.18,.45,1), box-shadow .2s;
   --glass-tint:#023e8a; --glass-cover:.80; --glass-dye:#023e8a; --glass-dye-alpha:.88}
 .lg-btn:active{transform:scale(.97)}
-.lg-btn.lg-btn-light, .lg-btn.lg-btn-dark{position:relative; isolation:isolate; border:1px solid rgba(255,255,255,.72) !important;
-  background:rgba(255,255,255,.55) !important; color:#03045e !important;
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 10px 26px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60), inset 0 0 0 1px rgba(255,255,255,.28);
+.lg-btn.lg-btn-light, .lg-btn.lg-btn-dark{position:relative; isolation:isolate; border:1px solid rgba(255,255,255,.95) !important;
+  background:rgba(255,255,255,.90) !important; color:#03045e !important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16);
   -webkit-tap-highlight-color:transparent; transition:transform .16s cubic-bezier(.32,1.18,.45,1), box-shadow .2s;
-  --glass-tint:#ffffff; --glass-cover:.55; --glass-border:#ffffff; --glass-border-alpha:.72; --glass-border-width:1}
+  --glass-tint:#ffffff; --glass-cover:.90; --glass-border:#ffffff; --glass-border-alpha:.95; --glass-border-width:1;
+  --glass-outline:#023e8a; --glass-outline-alpha:.12; --glass-outline-width:1}
 .lg-btn.lg-btn-light:active, .lg-btn.lg-btn-dark:active{transform:scale(.97)}
 .lg-btn.lg-static[aria-pressed="true"]{background:linear-gradient(180deg,#0077b6 0%,#023e8a 100%) !important; color:#ffffff !important; border-color:rgba(255,255,255,.5) !important}
-.lg-btn.lg-static[aria-pressed="true"]{--glass-tint:#0077b6;--glass-dye:#0077b6;--glass-dye-alpha:.88}
-.lg-btn-clear{position:relative; isolation:isolate; border:1px solid rgba(255,255,255,.72) !important;
-  background:rgba(255,255,255,.55) !important; color:#03045e !important;
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 10px 26px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60), inset 0 0 0 1px rgba(255,255,255,.28);
+.lg-btn-clear{position:relative; isolation:isolate; border:1px solid rgba(255,255,255,.95) !important;
+  background:rgba(255,255,255,.90) !important; color:#03045e !important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16);
   -webkit-tap-highlight-color:transparent; transition:transform .16s cubic-bezier(.32,1.18,.45,1), box-shadow .2s;
-  --glass-tint:#ffffff; --glass-cover:.55; --glass-border:#ffffff; --glass-border-alpha:.72; --glass-border-width:1}
+  --glass-tint:#ffffff; --glass-cover:.90; --glass-border:#ffffff; --glass-border-alpha:.95; --glass-border-width:1;
+  --glass-outline:#023e8a; --glass-outline-alpha:.12; --glass-outline-width:1}
 .lg-btn-clear:active{transform:scale(.97)}
-.lg-btn[data-lg-host], .lg-btn-clear[data-lg-host]{overflow:visible}
 @media (prefers-reduced-motion: reduce){ .lg-btn:active, .lg-btn-clear:active{transform:none} }
 
 
@@ -905,95 +885,79 @@ html.lg-scroll [data-lg-host] > canvas.lg-canvas, html.lg-scroll [data-lg-host] 
 .lbtn.jp-go{border-color:rgba(255,255,255,.42);
   background-image:linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 58%)}
 
-/* ══ 🫧 v19: 하나의 흰 유리 — IMG_7100 기준으로 통일 고정 ═══════════════════════════════════
-   · 사용자가 보여 준 IMG_7100 그대로: 반투명 흰 유리 한 가지 — 가우시안 blur 2px(σ) ·
-     saturate(1.5) · 흰 덮개 .40 · 1px 흰 스페큘러 림 · 부드러운 그림자. 탭 바(.tabs) ·
-     더보기 팝오버(.tabs-more) · 라이트박스(.lg-clear) · 로그인 카드 · 글래스 버튼이 전부 이 한
-     가지 재질을 쓴다.
-   · v18 의 적응형 톤(data-glass-tone="dark|light")은 없앴다 — 스크롤해도 유리의 색·불투명도·
-     글자색이 바뀌지 않는다(liquid-glass-mount.js 는 더 이상 data-glass-tone 을 쓰지 않는다).
-   · 엔진(WebGL2) resting · 스크롤 중 CSS 폴백(html.lg-scroll) · 엔진 미지원 폴백이 모두 같은 숫자:
-       --glass-tint   #ffffff  (틴트 색 — 엔진 refraction.frost 색 = CSS 흰 덮개 색)
-       --glass-cover  .40      (틴트 덮개 — 엔진 frost = CSS 흰 덮개 alpha)
-       --glass-border #ffffff × .72, 1px (스페큘러 림) · --glass-outline 없음
-       blur 2px · saturate 1.5 (엔진 refraction.blur 2 + tune.saturation 1.5 / CSS backdrop-filter)
-   · 글자는 어디서나 짙은 남색(#03045e) · 활성/강조는 바다 파랑(#023e8a) — 흰 유리 자체가 대비를
-     만들므로 어두운 사진 위에서도 그대로 읽힌다. 예외 하나: 주 CTA(.lg-btn — 로그인 · 번역하기)만
-     바다 파랑 유리 틴트(정적 — 스크롤해도 바뀌지 않는다). */
+/* ══ 🤍 v20: 탭바 밝은 흰 유리 완전 고정 — rgba(255,255,255,.90) + blur(12px) saturate(1.15) ══
+   · 사용자가 고른 Option 1: 거의 불투명한 밝은 흰 유리 한 가지로 고정.
+     WebGL2 캔버스는 어떤 호스트에도 마운트하지 않는다(liquid-glass-mount.js 는 GlassTabBar 모션만
+     유지). resting·스크롤 중·어떤 배경 위에서도 같은 CSS 유리 한 겹 → 전환 순간 점프 0.
+   · 탭 바(.tabs) · 더보기 팝오버(.tabs-more) · 라이트박스 조작(.lg-clear) · 로그인/온보딩 카드
+     (.login-card/.ob-card) · 글래스 버튼(.lg-btn-light/.lg-btn-dark/.lg-btn-clear) 전부 같은 재질:
+       background rgba(255,255,255,.90) · backdrop-filter blur(12px) saturate(1.15)
+       1px 흰 림 rgba(255,255,255,.95) + rgba(2,62,138,.12) 헤어라인 아웃라인 + 부드러운 그림자
+       글자는 짙은 남색 #03045e, 활성/강조는 바다 파랑 #023e8a.
+   · 예외 하나: 주 CTA(.lg-btn — 로그인 · 번역하기)만 바다 파랑 #023e8a 로 고정(v19 와 같다).
+   · 흰 카드 위에서도 윤곽이 흐려지지 않도록 헤어라인 아웃라인과 그림자를 함께 둔다.
+   · 고정 토큰(참고용 — CSS 가 같은 숫자를 직접 쓴다): --glass-tint #ffffff · --glass-cover .90 ·
+     --glass-blur 12px · --glass-sat 1.15 · --glass-border #ffffff × .95 · --glass-outline #023e8a × .12 */
 
-/* ── 공통 흰 유리 토큰 (v19: 모든 유리 표면) ─────────────────────────────────── */
+/* ── 공통 흰 유리 토큰 (v20: 모든 유리 표면) ─────────────────────────────────── */
 .tabs, .tabs-more, .lg-btn-light, .lg-btn-dark, .lg-btn-clear, .lg-clear,
 #auth-gate .login-card, #auth-gate .ob-card{
-  --glass-tint:#ffffff; --glass-cover:.55;
-  --glass-border:#ffffff; --glass-border-alpha:.72; --glass-border-width:1;
-  --glass-outline:#ffffff; --glass-outline-alpha:0; --glass-outline-width:1}
+  --glass-tint:#ffffff; --glass-cover:.90; --glass-blur:12px; --glass-sat:1.15;
+  --glass-border:#ffffff; --glass-border-alpha:.95; --glass-border-width:1;
+  --glass-outline:#023e8a; --glass-outline-alpha:.12; --glass-outline-width:1}
 
-/* ── 탭 바: 흰 유리 + 흰 알약 + 남색/바다 파랑 글자 ─────────────────────────── */
+/* ── 탭 바: 밝은 흰 유리 .90 + 바다빛 활성 알약 + 남색/바다 파랑 글자 ───────────── */
 .tabs{--tab-bar-accent:#023e8a; color:#03045e;
-  background:rgba(255,255,255,.55);
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 10px 26px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60),
-    inset 0 0 0 1px rgba(255,255,255,.28)}
-.tabs .tab{color:#03045e; text-shadow:0 0 2px rgba(255,255,255,.85), 0 0 6px rgba(255,255,255,.55)}
-.tabs .tab .tab-ic svg{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.70))}
-.tabs .tab[aria-selected="true"], .tabs .tab-more.active{color:var(--tab-bar-accent); text-shadow:none}
-.tabs .tab[aria-selected="true"] .tab-ic svg, .tabs .tab-more.active .tab-ic svg{filter:none}
-.tabs[data-glass-moving] .tab[aria-selected="true"]{color:var(--tab-bar-accent)}
-.tabs .tab-more .more-dot{background:#023e8a; box-shadow:0 0 0 2px rgba(255,255,255,.95)}
-/* 평소 선택 알약 — 깨끗한 흰 알약(IMG_7100 의 '일정') */
-.tab-glass-pill{background:rgba(255,255,255,.88); color:var(--tab-bar-accent);
-  box-shadow:inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(255,255,255,.60), 0 1px 6px rgba(3,4,94,.14)}
+  background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16)}
+.tabs .tab{color:#03045e}
+.tabs .tab[aria-selected="true"], .tabs .tab-more.active{color:var(--tab-bar-accent)}
+.tabs .tab-more .more-dot{background:#023e8a; box-shadow:0 0 0 2px #ffffff}
+/* 활성 알약 — 밝은 바다빛(rgba(173,232,244,.58)) + #0077b6 인세트 링, 0.90 흰 바 위에서 또렷하다 */
+.tab-glass-pill{background:rgba(173,232,244,.58); color:var(--tab-bar-accent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(0,119,182,.34), 0 2px 8px rgba(3,4,94,.14)}
 
-/* ── 더보기 팝오버: 같은 흰 유리 ────────────────────────────────────────────── */
+/* ── 더보기 팝오버: 같은 밝은 흰 유리 ───────────────────────────────────────── */
 .tabs-more{color:#03045e;
-  background:rgba(255,255,255,.55);
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 14px 34px rgba(3,4,94,.22), 0 2px 7px rgba(3,4,94,.10),
-    inset 0 1px 0 rgba(255,255,255,.60), inset 0 0 0 1px rgba(255,255,255,.28)}
+  background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 16px 38px rgba(3,4,94,.18)}
 .tabs-more .more-item{color:#03045e}
-.tabs-more .more-item .more-ic{background:rgba(255,255,255,.55); border:1px solid rgba(2,62,138,.30); color:#023e8a;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.70)}
+.tabs-more .more-item .more-ic{background:#e3f6fb; border:1px solid rgba(0,119,182,.30); color:#023e8a;
+  box-shadow:inset 0 1px 0 #ffffff}
 .tabs-more .more-item:active{background:rgba(0,119,182,.14)}
 .tabs-more .more-item[aria-selected="true"]{background:rgba(0,119,182,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.60), inset 0 -1px 0 rgba(2,62,138,.30), 0 0 0 1px rgba(0,119,182,.34)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.80), inset 0 -1px 0 rgba(2,62,138,.30), 0 0 0 1px rgba(0,119,182,.34)}
 .tabs-more .more-item[aria-selected="true"] .more-ic{background:linear-gradient(180deg,#0077b6,#023e8a); color:#ffffff; border-color:#023e8a}
 .tabs-more .more-item .more-check{color:#023e8a}
 
-/* ── 글래스 버튼: 흰 유리(.lg-btn-light · .lg-btn-dark · .lg-btn-clear) ─────── */
+/* ── 글래스 버튼: 밝은 흰 유리(.lg-btn-light · .lg-btn-dark · .lg-btn-clear) ─── */
 .lg-btn.lg-btn-light, .lg-btn.lg-btn-dark, .lg-btn-clear{color:#03045e !important;
-  background:rgba(255,255,255,.55);
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 10px 26px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60),
-    inset 0 0 0 1px rgba(255,255,255,.28)}
-/* 주 CTA(.lg-btn — 로그인 · 번역하기): 바다 파랑 유리 틴트 하나로 고정 */
+  background:rgba(255,255,255,.90) !important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  border:1px solid rgba(255,255,255,.95) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.16)}
+/* 주 CTA(.lg-btn — 로그인 · 번역하기): 바다 파랑 유리 하나로 고정 */
 .lg-btn{--glass-tint:#023e8a; --glass-cover:.80;
   --glass-border:#ade8f4; --glass-border-alpha:.50; --glass-border-width:1;
   --glass-outline:#03045e; --glass-outline-alpha:.14; --glass-outline-width:1}
 /* CSS 전용 글래스 알약(.lg-static: 사진 찍기/앨범 · 뜻 가리기 · 느리게) — 같은 흰 유리 결 */
-.lg-btn.lg-btn-light.lg-static{background:linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.14) 46%, rgba(234,249,252,.22) 100%), rgba(255,255,255,.42) !important;
-  border-color:rgba(255,255,255,.66) !important; color:#03045e !important;
-  box-shadow:0 2px 9px rgba(3,4,94,.12), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(2,62,138,.14) !important}
+.lg-btn.lg-btn-light.lg-static{background:rgba(255,255,255,.88) !important;
+  border-color:rgba(255,255,255,.95) !important; color:#03045e !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 8px 20px rgba(3,4,94,.14) !important}
 
-/* ── 라이트박스 조작: 같은 흰 유리 + 남색 글리프 ───────────────────────────── */
+/* ── 라이트박스 조작: 같은 밝은 흰 유리 + 남색 글리프 ───────────────────────── */
 .lg-clear{color:#03045e;
-  background:rgba(255,255,255,.55);
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 6px 18px rgba(3,4,94,.24), inset 0 1px 0 rgba(255,255,255,.60),
-    inset 0 0 0 1px rgba(255,255,255,.30)}
+  background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  border:1px solid rgba(255,255,255,.95) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 10px 26px rgba(3,4,94,.18)}
 
-/* ── 로그인 · 온보딩 카드: 같은 흰 유리 ─────────────────────────────────────── */
-#auth-gate .login-card, #auth-gate .ob-card{background:rgba(255,255,255,.55);
-  -webkit-backdrop-filter:blur(2px) saturate(1.5); backdrop-filter:blur(2px) saturate(1.5);
-  box-shadow:0 14px 34px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60),
-    inset 0 0 0 1px rgba(255,255,255,.28)}
-
-/* ── iOS 스크롤 중(html.lg-scroll) CSS 폴백 — resting 엔진과 같은 숫자 ──────── */
-html.lg-scroll [data-lg-host][data-glass-ready]{
-  background:color-mix(in srgb, var(--glass-tint, #ffffff) calc(var(--glass-cover, .55) * 100%), transparent) !important;
-  -webkit-backdrop-filter:blur(2px) saturate(1.5) !important;
-  backdrop-filter:blur(2px) saturate(1.5) !important;
-  border-color:color-mix(in srgb, var(--glass-border, #ffffff) calc(var(--glass-border-alpha, .72) * 100%), transparent) !important;
-  box-shadow:0 10px 26px rgba(3,4,94,.20), inset 0 1px 0 rgba(255,255,255,.60), inset 0 0 0 1px rgba(255,255,255,.28) !important}
+/* ── 로그인 · 온보딩 카드: 같은 밝은 흰 유리 ───────────────────────────────── */
+#auth-gate .login-card, #auth-gate .ob-card{background:rgba(255,255,255,.90);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.95), 0 0 0 1px rgba(2,62,138,.12), 0 18px 44px rgba(3,4,94,.18)}
 
 /* ── reduced-transparency: 유리가 안 보일 때는 단색 흰 카드 + 짙은 테두리 ──── */
 @media (prefers-reduced-transparency: reduce){
@@ -1001,7 +965,7 @@ html.lg-scroll [data-lg-host][data-glass-ready]{
     box-shadow:0 6px 20px rgba(3,4,94,.16), inset 0 0 0 1px rgba(2,62,138,.45) !important}
   .tabs, .tabs-more{background:#ffffff !important; color:#03045e !important;
     box-shadow:0 8px 22px rgba(3,4,94,.16), inset 0 0 0 1px rgba(2,62,138,.45) !important}
-  .tabs .tab, .tabs-more .more-item{color:#03045e !important; text-shadow:none !important}
+  .tabs .tab, .tabs-more .more-item{color:#03045e !important}
   .tabs .tab[aria-selected="true"], .tabs .tab-more.active{color:#023e8a !important}
   .tab-glass-pill{background:#ffffff !important; box-shadow:inset 0 0 0 1px rgba(2,62,138,.42) !important}
 }
@@ -1430,9 +1394,8 @@ html.lg-scroll [data-lg-host][data-glass-ready]{
   <div id="fb-toast" class="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<!-- 🫧 v13: 원본 WebGL2 리퀴드 글래스 엔진(verbatim vendor/liquid-glass, MIT) + 바닐라 마운트 어댑터.
-     엔진이 그리지 못하면(WebGL2 없음·컨텍스트 손실·reduced-transparency) 아무것도 바꾸지 않아
-     기존 v12 CSS 유리가 그대로 보인다. -->
+<!-- 🤍 v20: liquid-glass-engine.js 는 GlassTabBar 모션용 스프링 수학(stepSpring)만 쓰고 WebGL
+     컨텍스트는 만들지 않는다. liquid-glass-mount.js 는 CSS 유리 + GlassTabBar 모션 컨트롤러다. -->
 <script src="liquid-glass-engine.js"></script>
 <script src="liquid-glass-mount.js"></script>
 
@@ -2390,7 +2353,14 @@ function syncScreen(){
     applySlideMode(-1);
     return;
   }
-  const si = screenIndex();
+  let si = screenIndex();
+  /* v20: 방금 떠난 날로 되돌아가지 못하게 막는다(위 dayLock 설명). 목표 날이 표지(-1)일 때도 작동. */
+  if(dayLock && Date.now() < dayLock.until && si === dayLock.from && dayLock.n < 4){
+    dayLock.n++;
+    const yl = dayLock.day < 0 ? 0 : snapTop(dayLock.day);
+    try{ window.scrollTo({top: yl, behavior: 'auto'}); }catch(e){ window.scrollTo(0, yl); }
+    si = dayLock.day;
+  }
   if(si < 0 && typeof moreMenu === 'function') moreMenu(false);
   if(root.setAttribute) root.setAttribute('data-screen', si >= 0 ? 'day' : 'hero');
   if(si >= 0){
@@ -2511,10 +2481,9 @@ function moreMenu(open){
   syncTabPill(true);
   try{ if(window.LiquidGlassMount) window.LiquidGlassMount.nudge('more', 460); }catch(e){}
 }
-/* v15: 하단 GlassTabBar — 평소 선택 표시는 .tab-glass-pill(옅은 바다 알약)이고, 누르면 유리 렌즈가
-   떠올라 아이콘과 단어를 확대한다(GlassTabBar 포트 = liquid-glass-mount.js). 탭 선택이 바뀌거나
-   더보기 메뉴가 열리고 닫힐 때 여기서 GlassTabBar 에 알려 준다. WebGL2 가 없거나
-   reduced-transparency 이면 CSS 알약과 프로스트 유리만 남는다. */
+/* v15: 하단 GlassTabBar — 평소 선택 표시는 .tab-glass-pill(바다빛 알약)이고, 누르면 알약이
+   떠올라 커진다(GlassTabBar 모션 = liquid-glass-mount.js, v20 부터 CSS 전용). 탭 선택이 바뀌거나
+   더보기 메뉴가 열리고 닫힐 때 여기서 GlassTabBar 에 알려 준다. */
 function syncTabRoving(){
   const tabs = document.querySelector('.tabs');
   if(!tabs) return;
@@ -2668,6 +2637,10 @@ function onResize(){
    (이미 화면이 움직였으면 양보), 이어지지 않으면 여기서 goDay()로 확실히 넘긴다. */
 let slideTouch = null;
 let daySwipeUntil = 0;
+/* v20: 카드 끝을 넘겨 다음/이전 날로 넘어간 직후, iOS WebKit 의 고유 스냅이 방금 떠난 날로
+   되돌려 보내는 현상(그 순간 흰 카드가 안 그려져 #ade8f4 빈 화면이 스쳐 보이던 f_008)을 막는
+   짧은 잠금. 잠금 동안 화면이 방금 떠난 날(from)으로 돌아가면 목표 날(day)로 곧바로 되돌린다. */
+let dayLock = null;
 function canLeaveSlide(sl){
   const track = sl && sl.closest ? sl.closest('.htrack') : null;
   const di = track && track.dataset ? +track.dataset.track : -1;
@@ -2681,8 +2654,15 @@ function canLeaveSlide(sl){
 function leaveSlideTo(sl, dir){
   const di = canLeaveSlide(sl);
   if(di < 0) return false;
-  if(dir > 0){ if(di >= DAYS.length - 1) return false; goDay(di + 1, true); }
-  else        { goDay(di - 1, true); }   /* di=0 → 표지로 */
+  if(dir > 0){
+    if(di >= DAYS.length - 1) return false;
+    dayLock = { from: di, day: di + 1, until: Date.now() + 750, n: 0 };
+    goDay(di + 1, true);
+  }
+  else {
+    dayLock = { from: di, day: di - 1, until: Date.now() + 750, n: 0 };  /* di=0 → 표지(히어로)로 */
+    goDay(di - 1, true);
+  }
   return true;
 }
 function bindSlideSwipe(){
@@ -4227,15 +4207,7 @@ function initJapanese(){
   bindLiquidGlass();
   syncTabPill(false);
   try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncTabPill(false)); }catch(e){}
-  /* SVG 굴절 렌즈(#lg-refract)는 url() backdrop-filter 를 지원하는 Chromium 계열(데스크톱·안드로이드)에서만 켠다.
-     iOS Safari·iOS Chrome(WebKit)은 깨끗한 blur+saturate 유리만 써서 아티팩트가 없다. */
-  try{
-    const ua = navigator.userAgent || '';
-    const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if(!isIOS && typeof CSS !== 'undefined' && CSS.supports && CSS.supports('backdrop-filter', 'url(#lg-refract)')){
-      document.documentElement.classList.add('lg-lens');
-    }
-  }catch(e){}
+  /* 🤍 v20: 굴절 ::before 레이어(html.lg-lens)는 더 이상 켜지 않는다 — 모든 유리가 밝은 흰 CSS 한 겹. */
 })();
 </script>
 <script>

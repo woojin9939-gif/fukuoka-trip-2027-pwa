@@ -1287,13 +1287,11 @@
 #auth-gate .login-card {
   border-radius: 30px;
   corner-shape: squircle;
-  background:
-    radial-gradient(180px 120px at var(--lg-x, 50%) var(--lg-y, 0%), rgba(255,255,255,.95), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg, rgba(255,255,255,.82) 0%, rgba(255,255,255,.68) 55%, rgba(234,249,252,.76) 100%);
-  border: 1px solid rgba(255,255,255,.72);
-  box-shadow: 0 18px 44px rgba(3, 4, 94, .18), 0 2px 8px rgba(3, 4, 94, .08),
-    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(2,62,138,.24), inset 0 0 0 1px rgba(255,255,255,.35);
-  -webkit-backdrop-filter: blur(2px) saturate(1.5); backdrop-filter: blur(2px) saturate(1.5);
+  /* 🤍 v20: 밝은 흰 프로스트 rgba(255,255,255,.90) + blur(12px) saturate(1.15) — 탭 바와 같은 재질 */
+  background: rgba(255, 255, 255, .90);
+  border: 1px solid rgba(255, 255, 255, .95);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), 0 0 0 1px rgba(2, 62, 138, .12), 0 18px 44px rgba(3, 4, 94, .18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15); backdrop-filter: blur(12px) saturate(1.15);
 }
 #auth-gate .login-card.lg:active { transform: none; }
 #auth-gate .btn-google { background: #ffffff; color: #03045e; border-color: rgba(2, 62, 138, .26); }
@@ -1343,9 +1341,9 @@
 #auth-gate .ob-steps i.on { background: #0077b6; }
 #auth-gate .onboard::before { background: radial-gradient(circle at 30% 30%, rgba(0, 119, 182, .26), transparent 70%); }
 #auth-gate .onboard::after { background: radial-gradient(circle at 60% 40%, rgba(2, 62, 138, .20), transparent 72%); }
-#auth-gate .ob-card { background: rgba(255, 255, 255, .82); border-color: rgba(255,255,255,.72); border-radius: 30px; corner-shape: squircle;
-  box-shadow: 0 18px 44px rgba(3, 4, 94, .16), 0 2px 8px rgba(3, 4, 94, .07), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(2,62,138,.24);
-  -webkit-backdrop-filter: blur(2px) saturate(1.5); backdrop-filter: blur(2px) saturate(1.5); }
+#auth-gate .ob-card { background: rgba(255, 255, 255, .90); border: 1px solid rgba(255, 255, 255, .95); border-radius: 30px; corner-shape: squircle;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), 0 0 0 1px rgba(2, 62, 138, .12), 0 18px 44px rgba(3, 4, 94, .18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15); backdrop-filter: blur(12px) saturate(1.15); }
 #auth-gate .ob-account { background: #ffffff; border-color: rgba(2, 62, 138, .24); color: #023e8a; }
 #auth-gate .icon-opt { background: #d9f3f9; border-color: rgba(2, 62, 138, .22); }
 #auth-gate .ob-tab { background: #d9f3f9; border-color: rgba(2, 62, 138, .22); color: #023e8a; }
@@ -1371,26 +1369,26 @@
      그대로 쓰도록, family.css 의 기본 규칙을 덮어쓴다.
    · .interactive(): 누르면 scale(1.04) 로 부풀고 스페큘러 빛이 퍼진다.
    ════════════════════════════════════════════════════════════════════════════ */
+/* 🤍 v20: 가족 라이트박스 조작도 탭 바와 같은 밝은 흰 프로스트(.90) + 남색 글리프 */
 .fb-scope .lb-btn.lg-clear,
 .fb-scope .lb-count.lg-clear,
 .fb-scope .lb-nav.lg-clear {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .06) 100%);
-  border: 1px solid rgba(255, 255, 255, .52);
-  -webkit-backdrop-filter: blur(2px) saturate(1.5);
-  backdrop-filter: blur(2px) saturate(1.5);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .62), inset 0 -1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(2, 8, 20, .32);
-  color: #ffffff;
+  background: rgba(255, 255, 255, .90);
+  border: 1px solid rgba(255, 255, 255, .95);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 1px rgba(2, 62, 138, .12), 0 10px 26px rgba(3, 4, 94, .18);
+  color: #03045e;
   transition: transform .44s cubic-bezier(.32, 1.18, .45, 1), box-shadow .25s ease-out, background-color .2s;
 }
 .fb-scope .lb-btn.lg-clear:active,
 .fb-scope .lb-count.lg-clear:active {
   transform: scale(1.04);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82), 0 0 0 5px rgba(255, 255, 255, .20), 0 6px 20px rgba(2, 8, 20, .4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 5px rgba(255, 255, 255, .20), 0 10px 26px rgba(3, 4, 94, .22);
 }
 .fb-scope .lb-nav.lg-clear:active {
   transform: translateY(-50%) scale(1.04);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82), 0 0 0 5px rgba(255, 255, 255, .20), 0 6px 20px rgba(2, 8, 20, .4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 5px rgba(255, 255, 255, .20), 0 10px 26px rgba(3, 4, 94, .22);
 }
 @media (prefers-reduced-transparency: reduce) {
   .fb-scope .lb-btn.lg-clear,
@@ -1398,7 +1396,8 @@
   .fb-scope .lb-nav.lg-clear {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    background: rgba(3, 4, 94, .90) !important;
+    background: #ffffff !important;
+    color: #03045e !important;
   }
   .fb-scope .app-head { background: var(--paper); }
 }
